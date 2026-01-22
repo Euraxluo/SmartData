@@ -113,7 +113,7 @@ const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails }: ViewProps) => (
 interface AlertsViewProps {
   onAskDetails: (insight: Insight) => void;
   subscriptions: SubscriptionConfig[];
-  onRemoveSubscription: (index: number) => void;
+  onRemoveSubscription: (id: string) => void;
 }
 
 const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription }: AlertsViewProps) => (
@@ -130,8 +130,8 @@ const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription }: Alert
           <Clock size={14} /> 活跃订阅
         </h3>
         <div className="space-y-3">
-          {subscriptions.map((sub, idx) => (
-            <div key={idx} className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex items-start justify-between">
+          {subscriptions.map((sub) => (
+            <div key={sub.id} className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex items-start justify-between">
               <div className="flex gap-3">
                  <div className="bg-indigo-50 text-indigo-600 p-2 rounded-lg h-fit">
                    <BellRing size={20} />
@@ -145,7 +145,7 @@ const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription }: Alert
                  </div>
               </div>
               <button 
-                onClick={() => onRemoveSubscription(idx)}
+                onClick={() => onRemoveSubscription(sub.id)}
                 className="text-slate-300 hover:text-red-500 transition-colors p-1"
                 aria-label="删除订阅"
               >
@@ -293,16 +293,20 @@ function App() {
     handleOpenChat(`请帮我详细分析一下这条洞察： "${insight.title}"`);
   };
   
-  const handleSaveSubscription = (subscription: SubscriptionConfig) => {
+  const handleSaveSubscription = (subscription: Omit<SubscriptionConfig, 'id'>) => {
     // Avoid duplicates based on title for this MVP
     setSubscriptions(prev => {
       if (prev.some(s => s.title === subscription.title)) return prev;
-      return [subscription, ...prev];
+      const newSubscription: SubscriptionConfig = {
+        ...subscription,
+        id: `sub_${Date.now()}` // Simple unique ID
+      };
+      return [newSubscription, ...prev];
     });
   };
 
-  const handleRemoveSubscription = (index: number) => {
-    setSubscriptions(prev => prev.filter((_, i) => i !== index));
+  const handleRemoveSubscription = (id: string) => {
+    setSubscriptions(prev => prev.filter(sub => sub.id !== id));
   };
 
   const handleNavigateToAlerts = () => {

@@ -11,7 +11,7 @@ interface ChatWidgetProps {
   onClose: () => void;
   startMessage?: string; // Auto-send message
   initialInput?: string; // Just populate input, don't send
-  onSaveSubscription?: (sub: SubscriptionConfig) => void;
+  onSaveSubscription?: (sub: Omit<SubscriptionConfig, 'id'>) => void;
   onNavigateToAlerts?: () => void;
 }
 

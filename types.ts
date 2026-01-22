@@ -24,6 +24,9 @@ export interface PlanningStep {
 }
 
 export interface SubscriptionConfig {
+  id: string;
+  id: string;
+  id: string;
   title: string;
   frequency: string;
   channel?: string;
@@ -57,7 +60,7 @@ export interface Message {
   chartData?: ChartDataPoint[];
   chartType?: 'line' | 'bar' | 'pie';
   hasSubscription?: boolean;
-  subscription?: SubscriptionConfig;
+  subscription?: Omit<SubscriptionConfig, 'id'>;
   subscriptionStatus?: 'pending' | 'accepted' | 'rejected'; // Track user decision
   hasClarification?: boolean;
   clarification?: ClarificationConfig;

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+.db
+internal_state.db
+external_data.db

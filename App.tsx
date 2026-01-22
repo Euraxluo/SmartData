@@ -294,9 +294,13 @@ function App() {
   };
   
   const handleSaveSubscription = (subscription: SubscriptionConfig) => {
-    // Avoid duplicates based on title for this MVP
+    // Avoid duplicates based on a combination of title, frequency, and channel
     setSubscriptions(prev => {
-      if (prev.some(s => s.title === subscription.title)) return prev;
+      if (prev.some(s =>
+        s.title === subscription.title &&
+        s.frequency === subscription.frequency &&
+        s.channel === subscription.channel
+      )) return prev;
       return [subscription, ...prev];
     });
   };

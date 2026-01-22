@@ -1,0 +1,5 @@
+{
+  "name": "智能问数 (Smart Data Inquiry)",
+  "description": "移动端优先的企业级智能数据分析助手，支持自然语言交互查询运营指标。",
+  "requestFramePermissions": []
+}

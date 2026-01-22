@@ -1,0 +1,78 @@
+export enum MessageRole {
+  User = 'user',
+  Model = 'model',
+  System = 'system'
+}
+
+export interface ChartDataPoint {
+  name: string;
+  value: number;
+  secondaryValue?: number;
+}
+
+export interface PlanningStepDetails {
+  dataSource?: string; // e.g., "T_WAYBILL_DETAIL_H (近30天)"
+  reasoning?: string; // e.g., "对比当前时效与历史同期均值"
+}
+
+export interface PlanningStep {
+  id: number;
+  title: string;
+  status: 'pending' | 'loading' | 'completed';
+  description?: string;
+  details?: PlanningStepDetails;
+}
+
+export interface SubscriptionConfig {
+  title: string;
+  frequency: string;
+  channel?: string;
+}
+
+export interface ClarificationOption {
+  label: string;
+  value: string; // The text to send back to the bot
+}
+
+export interface ClarificationConfig {
+  question: string;
+  options: ClarificationOption[];
+}
+
+export interface MessageFeedback {
+  type: 'like' | 'dislike' | null;
+  comment?: string;
+  isCommentOpen?: boolean; // UI state for the comment box
+  isSubmitted?: boolean; // UI state for submission status
+}
+
+export interface Message {
+  id: string;
+  role: MessageRole;
+  content: string;
+  timestamp: Date;
+  isPlanning?: boolean; // If true, displays planning UI
+  planningSteps?: PlanningStep[];
+  hasChart?: boolean;
+  chartData?: ChartDataPoint[];
+  chartType?: 'line' | 'bar' | 'pie';
+  hasSubscription?: boolean;
+  subscription?: SubscriptionConfig;
+  subscriptionStatus?: 'pending' | 'accepted' | 'rejected'; // Track user decision
+  hasClarification?: boolean;
+  clarification?: ClarificationConfig;
+  feedback?: MessageFeedback;
+}
+
+export interface Insight {
+  id: string;
+  title: string;
+  content: string; // Markdown supported
+  level: 'info' | 'warning' | 'success';
+  date: string;
+}
+
+export interface UserContext {
+  role: 'HQ' | 'Province' | 'Site' | 'Driver';
+  region: string;
+}

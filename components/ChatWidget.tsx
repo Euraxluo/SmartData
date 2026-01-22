@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Message, MessageRole, PlanningStep, ChartDataPoint, SubscriptionConfig, ClarificationConfig, MessageFeedback } from '../types';
-import { geminiService } from '../services/geminiService';
+import { backendService } from '../services/backendService';
 import { Send, X, Bot, User, BarChart2, BellRing, CheckCircle, Clock, HelpCircle, ArrowRight, ThumbsUp, ThumbsDown, MessageSquarePlus, CornerDownLeft, Sparkles, XCircle } from 'lucide-react';
 import { PlanningView } from './PlanningView';
 import { ChartComponent } from './ChartComponent';
@@ -150,7 +150,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
     }]);
 
     try {
-      await geminiService.sendMessageStream(userMsg.content, (streamText) => {
+      await backendService.sendMessageStream(userMsg.content, (streamText) => {
         const { cleanText, planningSteps, chartData, chartType, subscription, clarification } = parseResponse(streamText);
         
         setMessages(prev => prev.map(msg => {

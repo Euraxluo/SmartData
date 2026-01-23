@@ -3,7 +3,7 @@ import { backendService } from '../services/backendService';
 import { TableInfo } from '../types';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Database, Search, FileText, CheckCircle, Sparkles, Edit, Save, X, Loader2, Table as TableIcon, LayoutList, Hash } from 'lucide-react';
+import { Database, Search, FileText, CheckCircle, Sparkles, Edit, Save, X, Loader2, Table as TableIcon, LayoutList, Hash, ChevronLeft } from 'lucide-react';
 
 export const DataCatalogView = () => {
   const [tables, setTables] = useState<TableInfo[]>([]);
@@ -105,9 +105,9 @@ export const DataCatalogView = () => {
   };
 
   return (
-    <div className="animate-fade-in flex h-[calc(100vh-140px)] gap-6">
+    <div className="animate-fade-in flex flex-col md:flex-row h-[calc(100vh-140px)] gap-6 relative">
        {/* Sidebar: Table List */}
-       <div className="w-1/3 min-w-[250px] bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+       <div className={`w-full md:w-1/3 md:min-w-[250px] bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden transition-all duration-300 absolute md:relative inset-0 z-10 ${selectedTable ? 'translate-x-[-100%] md:translate-x-0 opacity-0 md:opacity-100 pointer-events-none md:pointer-events-auto' : 'translate-x-0 opacity-100'}`}>
             <div className="p-4 border-b border-slate-100">
                 <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-3">
                     <Database size={18} className="text-blue-600"/> 数据表资产
@@ -155,21 +155,29 @@ export const DataCatalogView = () => {
        </div>
 
        {/* Main Content */}
-       <div className="flex-1 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+       <div className={`flex-1 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden absolute md:relative inset-0 z-20 transition-all duration-300 transform ${selectedTable ? 'translate-x-0' : 'translate-x-full md:translate-x-0'}`}>
             {selectedTable ? (
                 <>
                     {/* Header */}
-                    <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div className="px-4 md:px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                         <div className="flex items-center gap-3">
-                             <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                             {/* Mobile Back Button */}
+                             <button
+                                onClick={() => setSelectedTable(null)}
+                                className="md:hidden p-1.5 -ml-2 text-slate-500 hover:bg-slate-200 rounded-full"
+                             >
+                                <ChevronLeft size={24} />
+                             </button>
+
+                             <div className="w-10 h-10 rounded-lg bg-blue-100 hidden md:flex items-center justify-center text-blue-600 font-bold">
                                  T
                              </div>
                              <div>
                                  <h2 className="font-bold text-slate-800 text-lg">{selectedTable}</h2>
                                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
                                     <span>数据表</span>
-                                    <span>•</span>
-                                    <span>Oracle DB (Mock)</span>
+                                    <span className="hidden md:inline">•</span>
+                                    <span className="hidden md:inline">Oracle DB (Mock)</span>
                                  </div>
                              </div>
                         </div>
@@ -182,7 +190,7 @@ export const DataCatalogView = () => {
                                             className="px-3 py-1.5 text-slate-600 text-sm hover:bg-slate-100 rounded-lg flex items-center gap-1"
                                             disabled={saving}
                                         >
-                                            <X size={16} /> 取消
+                                            <X size={16} /> <span className="hidden md:inline">取消</span>
                                         </button>
                                         <button
                                             onClick={handleSave}
@@ -190,7 +198,7 @@ export const DataCatalogView = () => {
                                             disabled={saving}
                                         >
                                             {saving ? <Loader2 size={16} className="animate-spin"/> : <Save size={16} />}
-                                            保存
+                                            <span className="hidden md:inline">保存</span>
                                         </button>
                                     </>
                                 ) : (
@@ -201,13 +209,13 @@ export const DataCatalogView = () => {
                                             disabled={generating}
                                         >
                                             {generating ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16} />}
-                                            {generating ? 'AI生成中...' : '智能生成'}
+                                            {generating ? <span className="hidden md:inline">AI生成中...</span> : <span className="hidden md:inline">智能生成</span>}
                                         </button>
                                         <button
                                             onClick={startEditing}
                                             className="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 rounded-lg flex items-center gap-1 shadow-sm transition-colors"
                                         >
-                                            <Edit size={16} /> 编辑
+                                            <Edit size={16} /> <span className="hidden md:inline">编辑</span>
                                         </button>
                                     </>
                                 )
@@ -232,7 +240,7 @@ export const DataCatalogView = () => {
                     </div>
 
                     {/* Content */}
-                    <div className="flex-1 overflow-y-auto p-6 relative">
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 relative">
                         {/* Metadata Tab */}
                         {activeTab === 'metadata' && (
                             <>
@@ -308,7 +316,7 @@ export const DataCatalogView = () => {
                     </div>
                 </>
             ) : (
-                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4">
+                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4 hidden md:flex">
                     <Database size={64} className="opacity-20" />
                     <p>请在左侧选择一个数据表以查看详情</p>
                 </div>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Widget Demo</title>
+</head>
+<body class="bg-gray-100 p-8">
+    <h1 class="text-3xl font-bold mb-8">Third-Party App Integration Demo</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div>
+            <h2 class="text-xl font-bold mb-4">Embedded Insight Card</h2>
+            <div id="insight-container"></div>
+        </div>
+
+        <div>
+            <h2 class="text-xl font-bold mb-4">Embedded Subscription List</h2>
+            <div id="subscription-container"></div>
+        </div>
+    </div>
+
+    <div id="chat-container"></div>
+
+    <script src="./dist-embed/embed.js"></script>
+    <script>
+        // Init
+        if (window.LogisticsAI) {
+            window.LogisticsAI.init({
+                apiUrl: 'http://localhost:8000' // Base URL (not /api because backendService appends /api or paths?)
+                // Wait, backendService.ts says: private baseUrl = '/api';
+                // And I added setBaseUrl.
+                // If I pass 'http://localhost:8000', then methods will call 'http://localhost:8000/subscriptions' ?
+                // Let's check backendService.ts again.
+                // It does `fetch(`${this.baseUrl}/subscriptions`)`.
+                // Currently it expects `/api` prefix in many places?
+                // Ah, the original code had: `private baseUrl = '/api';`
+                // And calls were: `${this.baseUrl}/v1/chat/completions` -> `/api/v1/chat/completions`.
+                // Or `${this.baseUrl}/subscriptions` -> `/api/subscriptions`.
+                // So if I am on a different domain, I need `http://localhost:8000/api`.
+            });
+            window.LogisticsAI.init({
+                apiUrl: 'http://localhost:8000/api'
+            });
+
+            // Render Chat
+            window.LogisticsAI.renderChat('chat-container', {
+                startMessage: 'Hello from the embedded widget!'
+            });
+
+            // Render Insight Card
+            const mockInsight = {
+                id: '1',
+                title: 'Embedded Insight: High Delay',
+                description: 'This card is rendered via the embedded SDK.',
+                level: 'warning',
+                type: 'operational',
+                metric: 'Delay Rate',
+                change: '+15%',
+                timestamp: new Date().toISOString(),
+                tags: ['logistics', 'delay']
+            };
+            window.LogisticsAI.renderInsightCard('insight-container', mockInsight);
+
+            // Render Subscription List
+            const mockSubscriptions = [
+                { id: '1', title: 'Daily Report', frequency: 'daily', channel: 'email' },
+                { id: '2', title: 'Urgent Alerts', frequency: 'realtime', channel: 'sms' }
+            ];
+            window.LogisticsAI.renderSubscriptionList('subscription-container', mockSubscriptions);
+        } else {
+            console.error("LogisticsAI SDK not loaded");
+        }
+    </script>
+</body>
+</html>

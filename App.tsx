@@ -5,8 +5,10 @@ import { ChatWidget } from './components/ChatWidget';
 import { SkillsView } from './components/SkillsView';
 import { ComplianceView } from './components/ComplianceView';
 import { DataCatalogView } from './components/DataCatalogView';
+import { SubscriptionCard } from './components/SubscriptionCard';
+import { EmbedModal } from './components/EmbedModal';
 import { backendService } from './services/backendService';
-import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle, BrainCircuit, ShieldCheck, Database } from 'lucide-react';
+import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Sparkles, AlertCircle, BrainCircuit, ShieldCheck, Database, Code } from 'lucide-react';
 
 // --- Sub-Components for Views ---
 
@@ -119,27 +121,11 @@ const AlertsView = ({ onAskDetails, onFeedback, subscriptions, onRemoveSubscript
         </h3>
         <div className="space-y-3">
           {subscriptions.map((sub) => (
-            <div key={sub.id} className="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex items-start justify-between">
-              <div className="flex gap-3">
-                 <div className="bg-indigo-50 text-indigo-600 p-2 rounded-lg h-fit">
-                   <BellRing size={20} />
-                 </div>
-                 <div>
-                   <h4 className="font-bold text-slate-800 text-sm">{sub.title}</h4>
-                   <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                     <span className="bg-slate-100 px-1.5 py-0.5 rounded">{sub.frequency}</span>
-                     <span>通过 {sub.channel || '系统推送'}</span>
-                   </div>
-                 </div>
-              </div>
-              <button 
-                onClick={() => onRemoveSubscription(sub.id)}
-                className="text-slate-300 hover:text-red-500 transition-colors p-1"
-                aria-label="删除订阅"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
+            <SubscriptionCard
+                key={sub.id}
+                subscription={sub}
+                onRemove={onRemoveSubscription}
+            />
           ))}
         </div>
       </section>
@@ -169,7 +155,7 @@ const AlertsView = ({ onAskDetails, onFeedback, subscriptions, onRemoveSubscript
   </div>
 );
 
-const ProfileView = () => (
+const ProfileView = ({ onOpenEmbed }: { onOpenEmbed: () => void }) => (
   <div className="animate-fade-in">
     <h2 className="text-2xl font-bold text-slate-800 mb-6">用户资料</h2>
     
@@ -189,6 +175,16 @@ const ProfileView = () => (
     </div>
 
     <div className="space-y-3">
+      <button onClick={onOpenEmbed} className="w-full flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm active:bg-slate-50 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-slate-50 text-indigo-600">
+              <Code size={20} />
+            </div>
+            <span className="font-medium text-slate-700">系统集成 (Embed)</span>
+          </div>
+          <ChevronRight size={18} className="text-slate-300" />
+      </button>
+
       {[
         { icon: Settings, label: '账号设置' },
         { icon: History, label: '查询历史' },
@@ -266,6 +262,7 @@ function App() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('home');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
   const [chatInitialMessage, setChatInitialMessage] = useState<string>('');
   const [chatInitialInput, setChatInitialInput] = useState<string>('');
   
@@ -339,7 +336,7 @@ function App() {
           />
         );
       case 'profile': 
-        return <ProfileView />;
+        return <ProfileView onOpenEmbed={() => setIsEmbedModalOpen(true)} />;
       case 'skills':
         return <SkillsView />;
       case 'compliance':
@@ -474,6 +471,8 @@ function App() {
           onNavigateToAlerts={handleNavigateToAlerts}
         />
       )}
+
+      <EmbedModal isOpen={isEmbedModalOpen} onClose={() => setIsEmbedModalOpen(false)} />
     </div>
   );
 }

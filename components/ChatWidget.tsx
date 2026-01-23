@@ -134,6 +134,10 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
       timestamp: new Date()
     };
 
+    // Calculate history to send (previous messages + new user message)
+    // We do this before setting state because setState is async/batched
+    const historyToSend = [...messages, userMsg];
+
     setMessages(prev => [...prev, userMsg]);
     if (!textOverride) setInput(''); // Only clear input if manual send
     setIsLoading(true);
@@ -150,7 +154,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
     }]);
 
     try {
-      await backendService.sendMessageStream(userMsg.content, (streamText) => {
+      await backendService.sendMessageStream(historyToSend, (streamText) => {
         const { cleanText, planningSteps, chartData, chartType, subscription, clarification } = parseResponse(streamText);
         
         setMessages(prev => prev.map(msg => {

@@ -13,10 +13,11 @@ interface ViewProps {
   onOpenChat: () => void;
   onPopulateChat: (text: string) => void;
   onAskDetails: (insight: Insight) => void;
+  onFeedback: (id: string, type: 'like' | 'dislike' | null) => void;
   insights: Insight[];
 }
 
-const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails, insights }: ViewProps) => (
+const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails, onFeedback, insights }: ViewProps) => (
   <div className="animate-fade-in">
     {/* Prototype Banner */}
     <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-6 flex items-start gap-3">
@@ -68,6 +69,7 @@ const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails, insights }: ViewPr
                 key={insight.id}
                 insight={insight}
                 onAskDetails={onAskDetails}
+                onFeedback={onFeedback}
             />
             ))
         )}
@@ -95,12 +97,13 @@ const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails, insights }: ViewPr
 
 interface AlertsViewProps {
   onAskDetails: (insight: Insight) => void;
+  onFeedback: (id: string, type: 'like' | 'dislike' | null) => void;
   subscriptions: SubscriptionConfig[];
   onRemoveSubscription: (id: string) => void;
   insights: Insight[];
 }
 
-const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription, insights }: AlertsViewProps) => (
+const AlertsView = ({ onAskDetails, onFeedback, subscriptions, onRemoveSubscription, insights }: AlertsViewProps) => (
   <div className="animate-fade-in space-y-6">
     <div className="flex items-center justify-between">
       <h2 className="text-2xl font-bold text-slate-800">通知消息</h2>
@@ -157,6 +160,7 @@ const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription, insight
             key={insight.id + '_alert'} 
             insight={insight} 
             onAskDetails={onAskDetails}
+            onFeedback={onFeedback}
           />
         ))}
       </div>
@@ -284,6 +288,10 @@ function App() {
   const handleAskDetails = (insight: Insight) => {
     handleOpenChat(`请帮我详细分析一下这条洞察： "${insight.title}"`);
   };
+
+  const handleInsightFeedback = (id: string, type: 'like' | 'dislike' | null) => {
+      backendService.sendFeedback(id, type, null);
+  };
   
   const handleSaveSubscription = async (subscription: Omit<SubscriptionConfig, 'id'>) => {
     // Check duplicates locally first
@@ -319,6 +327,7 @@ function App() {
         return (
           <AlertsView 
             onAskDetails={handleAskDetails} 
+            onFeedback={handleInsightFeedback}
             subscriptions={subscriptions} 
             onRemoveSubscription={handleRemoveSubscription}
             insights={insights}
@@ -331,7 +340,15 @@ function App() {
       case 'compliance':
         return <ComplianceView />;
       default: 
-        return <HomeView onOpenChat={() => handleOpenChat()} onPopulateChat={handlePopulateChat} onAskDetails={handleAskDetails} insights={insights} />;
+        return (
+            <HomeView
+                onOpenChat={() => handleOpenChat()}
+                onPopulateChat={handlePopulateChat}
+                onAskDetails={handleAskDetails}
+                onFeedback={handleInsightFeedback}
+                insights={insights}
+            />
+        );
     }
   };
 

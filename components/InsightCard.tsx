@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Insight } from '../types';
-import { ChevronDown, AlertTriangle, TrendingUp, Info, MessageSquare } from 'lucide-react';
+import { ChevronDown, AlertTriangle, TrendingUp, Info, MessageSquare, ThumbsUp, ThumbsDown } from 'lucide-react';
 
 interface InsightCardProps {
   insight: Insight;
   onAskDetails?: (insight: Insight) => void;
+  onFeedback?: (id: string, type: 'like' | 'dislike' | null) => void;
 }
 
-export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails }) => {
+export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails, onFeedback }) => {
   const [expanded, setExpanded] = useState(false);
+  const [feedback, setFeedback] = useState<'like' | 'dislike' | null>(null);
 
   // Helper to get icon and color based on level
   const getStyle = () => {
@@ -35,6 +37,15 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails 
     e.stopPropagation(); // Prevent card toggle
     if (onAskDetails) {
       onAskDetails(insight);
+    }
+  };
+
+  const handleFeedbackClick = (type: 'like' | 'dislike', e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newType = feedback === type ? null : type;
+    setFeedback(newType);
+    if (onFeedback) {
+      onFeedback(insight.id, newType);
     }
   };
 
@@ -87,7 +98,24 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails 
         </div>
         
         {expanded && (
-          <div className="mt-3 pt-3 border-t border-slate-200/50 flex justify-end pointer-events-auto">
+          <div className="mt-3 pt-3 border-t border-slate-200/50 flex justify-between items-center pointer-events-auto">
+             <div className="flex gap-2">
+               <button
+                 onClick={(e) => handleFeedbackClick('like', e)}
+                 className={`p-1.5 rounded-lg transition-colors ${feedback === 'like' ? 'bg-white/80 text-green-600 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
+                 title="有用"
+               >
+                 <ThumbsUp size={16} />
+               </button>
+               <button
+                 onClick={(e) => handleFeedbackClick('dislike', e)}
+                 className={`p-1.5 rounded-lg transition-colors ${feedback === 'dislike' ? 'bg-white/80 text-red-500 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
+                 title="无用"
+               >
+                 <ThumbsDown size={16} />
+               </button>
+             </div>
+
              <button 
                type="button"
                onClick={handleAskDetailsClick}

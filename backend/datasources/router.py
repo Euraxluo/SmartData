@@ -10,6 +10,8 @@ router = APIRouter()
 class TableInfo(BaseModel):
     name: str
     has_metadata: bool
+    row_count: int = 0
+    column_count: int = 0
 
 class MetadataRequest(BaseModel):
     content: str
@@ -23,12 +25,24 @@ def list_tables():
     meta_status = store.list_metadata_status()
 
     tables = []
-    for table_name in schema.keys():
+    for table_name, columns in schema.items():
         tables.append(TableInfo(
             name=table_name,
-            has_metadata=meta_status.get(table_name, False)
+            has_metadata=meta_status.get(table_name, False),
+            row_count=adapter.get_table_row_count(table_name),
+            column_count=len(columns)
         ))
     return tables
+
+@router.get("/datasources/sample/{table_name}")
+def get_sample(table_name: str):
+    adapter = DataSourceAdapter()
+    try:
+        # Fetch up to 10 rows
+        data = adapter.get_table_sample(table_name, limit=10)
+        return {"data": data}
+    except Exception as e:
+        return {"data": [], "error": str(e)}
 
 @router.get("/datasources/metadata/{table_name}")
 def get_metadata(table_name: str):

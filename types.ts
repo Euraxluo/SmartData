@@ -81,4 +81,6 @@ export interface UserContext {
 export interface TableInfo {
   name: string;
   has_metadata: boolean;
+  row_count?: number;
+  column_count?: number;
 }

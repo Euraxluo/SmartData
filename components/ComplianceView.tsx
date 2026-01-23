@@ -1,13 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { backendService, EunomiaCheckResponse, Policy } from '../services/backendService';
-import { ShieldCheck, ShieldAlert, CheckCircle, XCircle, Settings, Plus, Trash2, List, FileText, Lock, User } from 'lucide-react';
+import { backendService, EunomiaCheckResponse, Policy, CheckRequest, CheckResponse } from '../services/backendService';
+import { ShieldCheck, ShieldAlert, CheckCircle, XCircle, Settings, Plus, Trash2, List, FileText, Lock, User, Play, AlertTriangle } from 'lucide-react';
 
 export const ComplianceView = () => {
-  const [activeTab, setActiveTab] = useState<'check' | 'policies'>('check');
+  const [activeTab, setActiveTab] = useState<'check' | 'simulator' | 'policies'>('check');
 
-  // Check State
+  // Check (Audit) State
   const [results, setResults] = useState<EunomiaCheckResponse[]>([]);
   const [checkLoading, setCheckLoading] = useState(false);
+
+  // Simulator State
+  const [simPrincipalUri, setSimPrincipalUri] = useState('');
+  const [simPrincipalAttrs, setSimPrincipalAttrs] = useState('role=analyst');
+  const [simResourceUri, setSimResourceUri] = useState('');
+  const [simResourceAttrs, setSimResourceAttrs] = useState('classification=internal');
+  const [simAction, setSimAction] = useState('read');
+  const [simLoading, setSimLoading] = useState(false);
+  const [simResult, setSimResult] = useState<CheckResponse | null>(null);
 
   // Policy State
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -38,6 +47,43 @@ export const ComplianceView = () => {
     const data = await backendService.runComplianceCheck();
     setResults(data);
     setCheckLoading(false);
+  };
+
+  const parseAttrs = (text: string) => {
+    const res: Record<string, any> = {};
+    text.split('\n').forEach(line => {
+      const parts = line.split('=');
+      if (parts.length >= 2) {
+        const k = parts[0].trim();
+        const v = parts.slice(1).join('=').trim();
+        if (k) res[k] = v;
+      }
+    });
+    return res;
+  };
+
+  const runSimulation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSimLoading(true);
+    setSimResult(null);
+
+    const request: CheckRequest = {
+        principal: {
+            type: 'principal',
+            uri: simPrincipalUri || undefined,
+            attributes: parseAttrs(simPrincipalAttrs)
+        },
+        resource: {
+            type: 'resource',
+            uri: simResourceUri || undefined,
+            attributes: parseAttrs(simResourceAttrs)
+        },
+        action: simAction
+    };
+
+    const result = await backendService.runSingleComplianceCheck(request);
+    setSimResult(result);
+    setSimLoading(false);
   };
 
   const handleCreatePolicy = async (e: React.FormEvent) => {
@@ -81,6 +127,12 @@ export const ComplianceView = () => {
                 <ShieldCheck size={16} /> 审计
             </button>
             <button
+                onClick={() => setActiveTab('simulator')}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-2 ${activeTab === 'simulator' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+                <Play size={16} /> 模拟测试
+            </button>
+            <button
                 onClick={() => setActiveTab('policies')}
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-2 ${activeTab === 'policies' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'}`}
             >
@@ -94,14 +146,14 @@ export const ComplianceView = () => {
           <div>
               <h3 className="font-bold text-indigo-900 text-sm">Eunomia 策略引擎已连接</h3>
               <p className="text-xs text-indigo-700 mt-1">
-                  {activeTab === 'check'
-                    ? "当前已加载默认安全与合规策略集。点击下方按钮运行检查。"
-                    : "管理员可以在此配置访问控制策略 (RBAC/ABAC)。"}
+                  {activeTab === 'check' && "当前已加载默认安全与合规策略集。点击下方按钮运行检查。"}
+                  {activeTab === 'simulator' && "自定义主体、资源与操作，测试策略执行结果。"}
+                  {activeTab === 'policies' && "管理员可以在此配置访问控制策略 (RBAC/ABAC)。"}
               </p>
           </div>
       </div>
 
-      {activeTab === 'check' ? (
+      {activeTab === 'check' && (
         /* --- Check View --- */
         <div className="space-y-4">
              <button
@@ -148,7 +200,110 @@ export const ComplianceView = () => {
                 ))}
             </div>
         </div>
-      ) : (
+      )}
+
+      {activeTab === 'simulator' && (
+          <div className="grid md:grid-cols-2 gap-6 items-start">
+              <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                  <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                      <Settings size={18} className="text-slate-400"/> 测试场景配置
+                  </h3>
+                  <form onSubmit={runSimulation} className="space-y-4">
+                      {/* Principal Section */}
+                      <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-500 uppercase">Principal (访问主体)</label>
+                          <input
+                            type="text"
+                            placeholder="URI (Optional, e.g. user:123)"
+                            value={simPrincipalUri}
+                            onChange={e => setSimPrincipalUri(e.target.value)}
+                            className="w-full text-sm p-2 border border-slate-300 rounded-lg"
+                          />
+                          <textarea
+                            placeholder="Attributes (key=value, one per line)&#10;role=admin&#10;dept=sales"
+                            value={simPrincipalAttrs}
+                            onChange={e => setSimPrincipalAttrs(e.target.value)}
+                            className="w-full text-sm p-2 border border-slate-300 rounded-lg h-20 font-mono"
+                          />
+                      </div>
+
+                      {/* Resource Section */}
+                      <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-500 uppercase">Resource (资源)</label>
+                          <input
+                            type="text"
+                            placeholder="URI (Optional, e.g. doc:456)"
+                            value={simResourceUri}
+                            onChange={e => setSimResourceUri(e.target.value)}
+                            className="w-full text-sm p-2 border border-slate-300 rounded-lg"
+                          />
+                          <textarea
+                            placeholder="Attributes (key=value, one per line)&#10;classification=secret"
+                            value={simResourceAttrs}
+                            onChange={e => setSimResourceAttrs(e.target.value)}
+                            className="w-full text-sm p-2 border border-slate-300 rounded-lg h-20 font-mono"
+                          />
+                      </div>
+
+                      {/* Action Section */}
+                      <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-500 uppercase">Action (操作)</label>
+                          <input
+                            type="text"
+                            placeholder="Action (e.g. read, write, delete)"
+                            value={simAction}
+                            onChange={e => setSimAction(e.target.value)}
+                            className="w-full text-sm p-2 border border-slate-300 rounded-lg font-bold text-indigo-600"
+                            required
+                          />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={simLoading}
+                        className="w-full bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 transition-colors disabled:opacity-50 mt-2"
+                      >
+                         {simLoading ? <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"/> : <Play size={18} />}
+                         开始测试
+                      </button>
+                  </form>
+              </div>
+
+              <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm min-h-[300px] flex flex-col">
+                  <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                      <ShieldCheck size={18} className="text-slate-400"/> 判定结果
+                  </h3>
+
+                  {simLoading ? (
+                      <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
+                          <div className="animate-spin rounded-full h-8 w-8 border-4 border-indigo-200 border-t-indigo-600 mb-4"></div>
+                          <p>策略引擎计算中...</p>
+                      </div>
+                  ) : simResult ? (
+                      <div className={`flex-1 flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed ${simResult.allowed ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+                          {simResult.allowed ? (
+                              <CheckCircle size={64} className="text-green-500 mb-4" />
+                          ) : (
+                              <XCircle size={64} className="text-red-500 mb-4" />
+                          )}
+                          <h2 className={`text-3xl font-bold mb-2 ${simResult.allowed ? 'text-green-700' : 'text-red-700'}`}>
+                              {simResult.allowed ? 'ALLOWED' : 'DENIED'}
+                          </h2>
+                          <p className="text-slate-600 max-w-xs mx-auto">
+                              {simResult.reason || (simResult.allowed ? "Access granted by policy." : "Access denied by policy.")}
+                          </p>
+                      </div>
+                  ) : (
+                      <div className="flex-1 flex flex-col items-center justify-center text-slate-300">
+                          <Settings size={48} className="mb-4 opacity-20" />
+                          <p>请在左侧配置场景并点击“开始测试”</p>
+                      </div>
+                  )}
+              </div>
+          </div>
+      )}
+
+      {activeTab === 'policies' && (
         /* --- Policy Management View --- */
         <div className="space-y-6">
             <div className="flex justify-between items-center">

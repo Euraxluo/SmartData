@@ -25,12 +25,8 @@ async def chat_completions(request: ChatCompletionRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="API Key missing")
 
-    # Extract the last user message
-    # In a real implementation, we would pass the full history to the agent
-    user_message = next((m.content for m in reversed(request.messages) if m.role == 'user'), None)
-
-    if not user_message:
-         raise HTTPException(status_code=400, detail="No user message found")
+    if not request.messages:
+         raise HTTPException(status_code=400, detail="No messages found")
 
     orchestrator = AgentOrchestrator(api_key=api_key)
 
@@ -38,8 +34,11 @@ async def chat_completions(request: ChatCompletionRequest):
         chat_id = f"chatcmpl-{uuid.uuid4()}"
         created_time = int(time.time())
 
+        # Convert Pydantic models to dicts for Orchestrator
+        messages_dicts = [m.model_dump() for m in request.messages]
+
         # We will stream the response from orchestrator and convert to OpenAI chunks
-        async for chunk_str in orchestrator.stream_chat(user_message):
+        async for chunk_str in orchestrator.stream_chat(messages_dicts):
             try:
                 chunk_data = json.loads(chunk_str)
                 content = ""
@@ -47,11 +46,6 @@ async def chat_completions(request: ChatCompletionRequest):
                 if chunk_data.get("type") == "text":
                     content = chunk_data.get("content", "")
                 elif chunk_data.get("type") == "status":
-                    # Map status updates to a special format or ignore?
-                    # For now, let's prepend them as system notes or similar,
-                    # or better yet, if we want to be pure OpenAI, we might ignore them
-                    # OR send them as content.
-                    # Let's send them as italicized text for now to show visibility.
                     content = f"\n*[{chunk_data.get('content')}]*\n"
                 elif chunk_data.get("type") == "plan":
                      # Handle plan by wrapping in JSON block for frontend parser
@@ -99,7 +93,10 @@ async def chat_completions(request: ChatCompletionRequest):
     else:
         # Non-streaming implementation (accumulate everything)
         full_content = ""
-        async for chunk_str in orchestrator.stream_chat(user_message):
+        # Convert Pydantic models to dicts for Orchestrator
+        messages_dicts = [m.model_dump() for m in request.messages]
+
+        async for chunk_str in orchestrator.stream_chat(messages_dicts):
              try:
                 chunk_data = json.loads(chunk_str)
                 if chunk_data.get("type") == "text":

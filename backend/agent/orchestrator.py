@@ -16,10 +16,6 @@ class AgentOrchestrator:
         self.skill_store = SkillStore()
 
         # Define Tools for Gemini
-        # FastMCP tools to Gemini Tool format conversion manually or via helper?
-        # FastMCP doesn't auto-export to Gemini format yet easily.
-        # We will manually define the schema for Gemini for the core tools.
-
         self.tools = [
             types.Tool(function_declarations=[
                 types.FunctionDeclaration(
@@ -67,10 +63,39 @@ class AgentOrchestrator:
 
         self.model = "gemini-2.0-flash"
 
-    async def stream_chat(self, user_message: str, history: List[Dict] = []) -> AsyncGenerator[str, None]:
+    async def stream_chat(self, messages: List[Dict[str, str]]) -> AsyncGenerator[str, None]:
         """
         Main entry point. Streams chunks of text + special JSON events for UI.
+        Accepts full conversation history (OpenAI format).
         """
+        if not messages:
+             return
+
+        # Separate history and last message
+        last_message_obj = messages[-1]
+        last_message_content = last_message_obj.get("content", "")
+
+        # Convert history (excluding last message) to Gemini format
+        history_messages = messages[:-1]
+        gemini_history = []
+
+        for msg in history_messages:
+            role = msg.get("role")
+            content = msg.get("content", "")
+
+            # Map OpenAI roles to Gemini roles
+            if role == "user":
+                gemini_role = "user"
+            elif role == "assistant" or role == "model":
+                gemini_role = "model"
+            else:
+                # Skip system messages in history for now, or you could prepend them to system instructions
+                continue
+
+            gemini_history.append(types.Content(
+                role=gemini_role,
+                parts=[types.Part.from_text(text=content)]
+            ))
 
         # 1. Clarification Phase (Simplified)
         # In a real agent, we might check if clarification is needed first.
@@ -98,6 +123,7 @@ class AgentOrchestrator:
 
         chat = self.client.chats.create(
             model=self.model,
+            history=gemini_history,
             config=types.GenerateContentConfig(
                 tools=self.tools,
                 system_instruction=system_instruction,
@@ -106,19 +132,13 @@ class AgentOrchestrator:
         )
 
         # Send message
-        response = await chat.send_message(user_message)
+        try:
+            response = await chat.send_message(last_message_content)
+        except Exception as e:
+            yield json.dumps({"type": "text", "content": f"Error calling Gemini: {str(e)}"})
+            return
 
         # Handle Tool Calls (Simple Loop)
-        # Note: 'response' might contain function calls.
-        # We need to iterate until we get text.
-
-        # Since we want STREAMING, we should actually use send_message_stream?
-        # But handling tool calls in stream is complex in basic Gemini SDK.
-        # For this prototype, let's do:
-        # 1. Non-streaming tool execution loop.
-        # 2. Streaming final response.
-
-        # Current Gemini SDK structure for manual tool execution:
         current_response = response
 
         while current_response.function_calls:
@@ -138,8 +158,6 @@ class AgentOrchestrator:
                 )
 
         # Final Text Response
-        # If we could stream this part, it would be better.
-        # But 'current_response' is already the final response object here.
         if current_response.text:
             yield json.dumps({"type": "text", "content": current_response.text})
 

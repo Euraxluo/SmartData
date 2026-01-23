@@ -14,14 +14,27 @@ export interface EunomiaCheckResponse {
   details: string;
 }
 
+export interface Policy {
+  name: string;
+  description?: string;
+  rules: any[];
+  default_effect: string;
+}
+
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
 
   async sendMessageStream(
-    userMessage: string,
+    messages: Message[],
     onChunk: (text: string, plan?: PlanningStep[]) => void
   ): Promise<void> {
     try {
+      // Map frontend messages to backend/OpenAI format
+      const apiMessages = messages.map(m => ({
+          role: m.role === 'model' ? 'assistant' : m.role,
+          content: m.content || ''
+      }));
+
       const response = await fetch(`${this.baseUrl}/v1/chat/completions`, {
         method: 'POST',
         headers: {
@@ -29,7 +42,7 @@ export class BackendService {
         },
         body: JSON.stringify({
             model: "default",
-            messages: [{ role: "user", content: userMessage }],
+            messages: apiMessages,
             stream: true
         }),
       });
@@ -253,6 +266,58 @@ export class BackendService {
       } catch (error) {
           console.error("Error running compliance check:", error);
           return [];
+      }
+  }
+
+  // --- Policy Management ---
+
+  async getPolicies(): Promise<Policy[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/policies`);
+          if (response.ok) {
+              return await response.json();
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching policies:", error);
+          return [];
+      }
+  }
+
+  async deletePolicy(name: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/policies/${name}`, {
+              method: 'DELETE'
+          });
+          return response.ok;
+      } catch (error) {
+          console.error("Error deleting policy:", error);
+          return false;
+      }
+  }
+
+  async createSimplePolicy(name: string, role: string, classification: string, action: string): Promise<Policy | null> {
+      try {
+          // Construct a CheckRequest as per backend requirement to define the scope
+          const body = {
+              principal: { type: 'principal', uri: 'template', attributes: { role: role } },
+              resource: { type: 'resource', uri: 'template', attributes: { classification: classification } },
+              action: action
+          };
+
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/policies/simple?name=${encodeURIComponent(name)}`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(body)
+          });
+
+          if (response.ok) {
+              return await response.json();
+          }
+          return null;
+      } catch (error) {
+          console.error("Error creating simple policy:", error);
+          return null;
       }
   }
 }

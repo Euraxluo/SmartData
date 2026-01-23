@@ -17,7 +17,9 @@ from backend.subscriptions.models import SubscriptionCreateRequest
 from backend.subscriptions.store import SubscriptionStore
 
 from backend.eunomia.server import EunomiaServer
-from backend.eunomia.api.routers import public_router_factory
+from backend.eunomia.api.routers import public_router_factory, admin_router_factory
+from backend.skills.router import router as skills_router
+from backend.insights.router import router as insights_router
 
 app = FastAPI()
 
@@ -80,10 +82,17 @@ def delete_subscription(subscription_id: str):
     else:
         return {"status": "error", "message": "Subscription not found"}
 
-# Eunomia API (Planned Backend Content)
+# Skills API
+app.include_router(skills_router, prefix="/api")
+
+# Insights API
+app.include_router(insights_router, prefix="/api")
+
+# Eunomia API
 try:
     eunomia_server = EunomiaServer()
     app.include_router(public_router_factory(eunomia_server), prefix="/api/eunomia")
+    app.include_router(admin_router_factory(eunomia_server), prefix="/api/eunomia")
 except Exception as e:
     print(f"Warning: Eunomia initialization failed: {e}")
 

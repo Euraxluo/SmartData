@@ -7,11 +7,13 @@ import os
 import uuid
 
 class SkillStore:
-    def __init__(self, db_path: str = "backend/skills/internal_state.db"):
-        self.db_path = db_path
-        # Use absolute path relative to this file to be safe
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        self.db_path = os.path.join(base_dir, "internal_state.db")
+    def __init__(self, db_path: str = None):
+        if db_path:
+            self.db_path = db_path
+        else:
+            # Use absolute path relative to this file to be safe
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+            self.db_path = os.path.join(base_dir, "internal_state.db")
 
         self.db = sqlite_utils.Database(self.db_path)
         self._init_tables()

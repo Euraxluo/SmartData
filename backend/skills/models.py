@@ -5,7 +5,7 @@ from datetime import datetime
 class PlanStep(BaseModel):
     id: int
     title: str
-    description: Optional[str]
+    description: Optional[str] = None
     status: str = "pending" # pending, running, completed, failed
     details: Optional[Dict[str, Any]] = None
 

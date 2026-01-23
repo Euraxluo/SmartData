@@ -2,33 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Insight, SubscriptionConfig } from './types';
 import { InsightCard } from './components/InsightCard';
 import { ChatWidget } from './components/ChatWidget';
+import { SkillsView } from './components/SkillsView';
+import { ComplianceView } from './components/ComplianceView';
 import { backendService } from './services/backendService';
-import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle } from 'lucide-react';
-
-// Mock Data
-const MOCK_INSIGHTS: Insight[] = [
-  {
-    id: '1',
-    title: '装载率预警：浙江省区',
-    content: '## 运营洞察\n1. 相比昨日，省区整体装载率下降了 **2.3%**。\n2. 主要受到杭州分拨中心出港货量波动影响。\n3. 建议关注杭州至温州线路的车辆合并调度。',
-    level: 'warning',
-    date: '今天, 08:30 AM'
-  },
-  {
-    id: '2',
-    title: '出港及时率达成：浙北片区',
-    content: '## 业绩更新\n浙北片区出港及时率达到 **98.5%**，连续 5 天保持在 98% 以上。车辆准点率提升明显。',
-    level: 'success',
-    date: '今天, 09:00 AM'
-  },
-  {
-    id: '3',
-    title: '异常滞留：宁波分拨中心',
-    content: '## 异常检测\n在宁波分拨中心检测到 3 票生鲜货物滞留超过 12 小时（存在时效延误风险）。\n- 运单号 #12345\n- 运单号 #67890\n建议立即跟进优先派送。',
-    level: 'info',
-    date: '昨天, 18:45 PM'
-  }
-];
+import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle, BrainCircuit, ShieldCheck } from 'lucide-react';
 
 // --- Sub-Components for Views ---
 
@@ -36,9 +13,10 @@ interface ViewProps {
   onOpenChat: () => void;
   onPopulateChat: (text: string) => void;
   onAskDetails: (insight: Insight) => void;
+  insights: Insight[];
 }
 
-const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails }: ViewProps) => (
+const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails, insights }: ViewProps) => (
   <div className="animate-fade-in">
     {/* Prototype Banner */}
     <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-6 flex items-start gap-3">
@@ -82,13 +60,17 @@ const HomeView = ({ onOpenChat, onPopulateChat, onAskDetails }: ViewProps) => (
       </div>
       
       <div className="space-y-4">
-        {MOCK_INSIGHTS.map(insight => (
-          <InsightCard 
-            key={insight.id} 
-            insight={insight} 
-            onAskDetails={onAskDetails}
-          />
-        ))}
+        {insights.length === 0 ? (
+            <div className="text-center py-8 text-slate-400 text-sm">正在分析运营数据...</div>
+        ) : (
+            insights.map(insight => (
+            <InsightCard
+                key={insight.id}
+                insight={insight}
+                onAskDetails={onAskDetails}
+            />
+            ))
+        )}
       </div>
     </section>
 
@@ -115,9 +97,10 @@ interface AlertsViewProps {
   onAskDetails: (insight: Insight) => void;
   subscriptions: SubscriptionConfig[];
   onRemoveSubscription: (id: string) => void;
+  insights: Insight[];
 }
 
-const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription }: AlertsViewProps) => (
+const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription, insights }: AlertsViewProps) => (
   <div className="animate-fade-in space-y-6">
     <div className="flex items-center justify-between">
       <h2 className="text-2xl font-bold text-slate-800">通知消息</h2>
@@ -169,7 +152,7 @@ const AlertsView = ({ onAskDetails, subscriptions, onRemoveSubscription }: Alert
             <p className="text-xs text-slate-400 mt-2">10分钟前</p>
           </div>
         </div>
-        {MOCK_INSIGHTS.filter(i => i.level === 'warning').map(insight => (
+        {insights.filter(i => i.level === 'warning').map(insight => (
           <InsightCard 
             key={insight.id + '_alert'} 
             insight={insight} 
@@ -225,6 +208,8 @@ const Sidebar = ({ isOpen, onClose, onNavigate }: { isOpen: boolean; onClose: ()
   const menuItems = [
     { label: '仪表盘', value: 'home', icon: LayoutDashboard },
     { label: '通知消息', value: 'alerts', icon: Bell },
+    { label: '技能管理', value: 'skills', icon: BrainCircuit },
+    { label: '合规检查', value: 'compliance', icon: ShieldCheck },
     { label: '个人资料', value: 'profile', icon: UserCircle },
     { label: '设置', value: 'profile', icon: Settings } // Redirect to profile for now
   ];
@@ -275,11 +260,13 @@ function App() {
   const [chatInitialMessage, setChatInitialMessage] = useState<string>('');
   const [chatInitialInput, setChatInitialInput] = useState<string>('');
   
-  // State to hold subscriptions created via Chat
+  // State
   const [subscriptions, setSubscriptions] = useState<SubscriptionConfig[]>([]);
+  const [insights, setInsights] = useState<Insight[]>([]);
 
   useEffect(() => {
     backendService.getSubscriptions().then(setSubscriptions);
+    backendService.getInsights().then(setInsights);
   }, []);
 
   const handleOpenChat = (initialMsg: string = '') => {
@@ -334,12 +321,17 @@ function App() {
             onAskDetails={handleAskDetails} 
             subscriptions={subscriptions} 
             onRemoveSubscription={handleRemoveSubscription}
+            insights={insights}
           />
         );
       case 'profile': 
         return <ProfileView />;
+      case 'skills':
+        return <SkillsView />;
+      case 'compliance':
+        return <ComplianceView />;
       default: 
-        return <HomeView onOpenChat={() => handleOpenChat()} onPopulateChat={handlePopulateChat} onAskDetails={handleAskDetails} />;
+        return <HomeView onOpenChat={() => handleOpenChat()} onPopulateChat={handlePopulateChat} onAskDetails={handleAskDetails} insights={insights} />;
     }
   };
 

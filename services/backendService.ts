@@ -1,4 +1,18 @@
-import { Message, PlanningStep, SubscriptionConfig } from '../types';
+import { Message, PlanningStep, SubscriptionConfig, Insight } from '../types';
+
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  steps: any[];
+  created_at: string;
+}
+
+export interface EunomiaCheckResponse {
+  policy: string;
+  status: 'pass' | 'fail';
+  details: string;
+}
 
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
@@ -128,6 +142,61 @@ export class BackendService {
       console.error("Error deleting subscription:", error);
       return false;
     }
+  }
+
+  // --- New Methods ---
+
+  async getInsights(): Promise<Insight[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/insights`);
+      if (response.ok) {
+        return await response.json();
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching insights:", error);
+      return [];
+    }
+  }
+
+  async getSkills(): Promise<Skill[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/skills`);
+      if (response.ok) {
+        return await response.json();
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching skills:", error);
+      return [];
+    }
+  }
+
+  async createSkill(name: string, description: string): Promise<Skill | null> {
+    try {
+        const response = await fetch(`${this.baseUrl}/skills`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ name, description, steps: [] }) // Start with empty steps
+        });
+        if (response.ok) {
+            return await response.json();
+        }
+        return null;
+    } catch (error) {
+        console.error("Error creating skill:", error);
+        return null;
+    }
+  }
+
+  async deleteSkill(id: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/skills/${id}`, { method: 'DELETE' });
+          return response.ok;
+      } catch (error) {
+          console.error("Error deleting skill:", error);
+          return false;
+      }
   }
 }
 

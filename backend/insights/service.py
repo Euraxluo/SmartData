@@ -65,15 +65,15 @@ class InsightService:
         if delay_rate > 10:
             insights.append(Insight(
                 id=str(uuid.uuid4()),
-                title=f"High Delay Rate Detected: {delay_rate:.1f}%",
-                content=f"Current delay rate is **{delay_rate:.1f}%** ({delayed_count}/{total_waybills} orders). \n\n**Recommendation:** Investigate recent delayed waybills (e.g., WB...) and check regional traffic or facility status.",
+                title=f"[Demo] High Delay Rate: {delay_rate:.1f}%",
+                content=f"**Note: This is a simulated insight.**\n\nCurrent delay rate is **{delay_rate:.1f}%** ({delayed_count}/{total_waybills} orders). \n\n**Recommendation:** Investigate recent delayed waybills and check regional traffic.",
                 level="warning",
                 date=datetime.now().strftime("%H:%M %p")
             ))
         else:
             insights.append(Insight(
                 id=str(uuid.uuid4()),
-                title="Operational Efficiency Normal",
+                title="[Demo] Efficiency Normal",
                 content=f"Delay rate is within acceptable limits ({delay_rate:.1f}%). Continue monitoring.",
                 level="success",
                 date=datetime.now().strftime("%H:%M %p")
@@ -84,8 +84,8 @@ class InsightService:
         if avg_load < 0.8:
              insights.append(Insight(
                 id=str(uuid.uuid4()),
-                title=f"Low Vehicle Utilization: {(avg_load*100):.1f}%",
-                content=f"Average vehicle loading rate is **{(avg_load*100):.1f}%**, which is below the 80% target. \n\n**Recommendation:** Consolidate shipments on Line A and B to improve efficiency.",
+                title=f"[Demo] Low Utilization: {(avg_load*100):.1f}%",
+                content=f"Average vehicle loading rate is **{(avg_load*100):.1f}%**, which is below the 80% target. \n\n**Recommendation:** Consolidate shipments to improve efficiency.",
                 level="info",
                 date=datetime.now().strftime("%H:%M %p")
             ))

@@ -238,13 +238,18 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
   // --- Feedback Handlers ---
 
   const handleFeedback = (msgId: string, type: 'like' | 'dislike') => {
-    setMessages(prev => prev.map(msg => {
-      if (msg.id === msgId) {
+    const msg = messages.find(m => m.id === msgId);
+    if (!msg) return;
+
+    const newType = msg.feedback?.type === type ? null : type;
+    backendService.sendFeedback(msgId, newType, msg.feedback?.comment || null);
+
+    setMessages(prev => prev.map(m => {
+      if (m.id === msgId) {
         // Toggle off if clicking same type
-        const newType = msg.feedback?.type === type ? null : type;
-        return { ...msg, feedback: { ...msg.feedback, type: newType } };
+        return { ...m, feedback: { ...m.feedback, type: newType } };
       }
-      return msg;
+      return m;
     }));
   };
 
@@ -273,21 +278,24 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
   };
 
   const submitComment = (msgId: string) => {
-    setMessages(prev => prev.map(msg => {
-      if (msg.id === msgId) {
+    const msg = messages.find(m => m.id === msgId);
+    if (!msg) return;
+
+    backendService.sendFeedback(msgId, msg.feedback?.type || null, msg.feedback?.comment || null);
+
+    setMessages(prev => prev.map(m => {
+      if (m.id === msgId) {
         return { 
-          ...msg, 
+          ...m,
           feedback: { 
-            ...msg.feedback, 
+            ...m.feedback,
             isSubmitted: true, 
             isCommentOpen: false // Close input after submit
           } 
         };
       }
-      return msg;
+      return m;
     }));
-    // Here you would typically send the feedback to backend
-    console.log("Feedback submitted for", msgId);
   };
 
   return (

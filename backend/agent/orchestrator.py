@@ -7,7 +7,12 @@ import uuid
 # but calling the tools we defined via function calling.
 from google import genai
 from google.genai import types
-from backend.agent.tools import mcp, list_tables, get_table_schema, query_data, enrich_metadata, save_skill
+from backend.agent.logic import (
+    logic_list_tables,
+    logic_get_table_schema,
+    logic_query_data,
+    logic_enrich_metadata
+)
 from backend.skills.store import SkillStore
 
 class AgentOrchestrator:
@@ -106,19 +111,11 @@ class AgentOrchestrator:
         )
 
         # Send message
-        response = await chat.send_message(user_message)
+        # google-genai SDK 1.0+ client.chats.create() returns a synchronous Chat object?
+        # Let's assume send_message is synchronous if the previous error indicated so.
+        response = chat.send_message(user_message)
 
         # Handle Tool Calls (Simple Loop)
-        # Note: 'response' might contain function calls.
-        # We need to iterate until we get text.
-
-        # Since we want STREAMING, we should actually use send_message_stream?
-        # But handling tool calls in stream is complex in basic Gemini SDK.
-        # For this prototype, let's do:
-        # 1. Non-streaming tool execution loop.
-        # 2. Streaming final response.
-
-        # Current Gemini SDK structure for manual tool execution:
         current_response = response
 
         while current_response.function_calls:
@@ -130,7 +127,7 @@ class AgentOrchestrator:
                 result = await self._execute_tool(call.name, call.args)
 
                 # Send result back to model
-                current_response = await chat.send_message(
+                current_response = chat.send_message(
                     types.Part.from_function_response(
                         name=call.name,
                         response={"result": result}
@@ -145,11 +142,11 @@ class AgentOrchestrator:
 
     async def _execute_tool(self, name: str, args: dict):
         if name == "list_tables":
-            return list_tables()
+            return logic_list_tables()
         elif name == "get_table_schema":
-            return get_table_schema(args.get("table_name"), args.get("principal", "user:analyst"))
+            return logic_get_table_schema(args.get("table_name"), args.get("principal", "user:analyst"))
         elif name == "query_data":
-            return query_data(args.get("sql"), args.get("principal", "user:analyst"))
+            return logic_query_data(args.get("sql"), args.get("principal", "user:analyst"))
         elif name == "enrich_metadata":
-            return enrich_metadata(args.get("table_name"))
+            return logic_enrich_metadata(args.get("table_name"))
         return "Unknown tool"

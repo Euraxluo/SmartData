@@ -177,7 +177,7 @@ export const DataCatalogView = () => {
                                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
                                     <span>数据表</span>
                                     <span className="hidden md:inline">•</span>
-                                    <span className="hidden md:inline">Oracle DB (Mock)</span>
+                                    <span className="hidden md:inline">Oracle DB</span>
                                  </div>
                              </div>
                         </div>

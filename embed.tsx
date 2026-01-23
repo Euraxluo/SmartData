@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ChatWidget } from './components/ChatWidget';
 import { InsightCard } from './components/InsightCard';
@@ -32,6 +32,74 @@ const injectTailwind = () => {
     }
 };
 
+// Wrapper Component to fetch Insight
+const InsightCardWrapper: React.FC<{ insightId?: string }> = ({ insightId }) => {
+    const [insight, setInsight] = useState<Insight | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchInsight = async () => {
+            // If insightId is 'latest' or undefined, we might want a specific endpoint
+            // For now, let's just get all and pick the first one as 'latest' simulation
+            // In a real scenario: backendService.getInsight(insightId)
+            try {
+                const insights = await backendService.getInsights();
+                if (insights && insights.length > 0) {
+                     // If ID is provided, try to find it, otherwise take first
+                    const found = insightId && insightId !== 'latest'
+                        ? insights.find(i => i.id === insightId)
+                        : insights[0];
+                    setInsight(found || insights[0]);
+                }
+            } catch (e) {
+                console.error("Failed to fetch insight", e);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchInsight();
+    }, [insightId]);
+
+    if (loading) return <div className="p-4 text-slate-400 text-sm">Loading insight...</div>;
+    if (!insight) return <div className="p-4 text-slate-400 text-sm">No insight available</div>;
+
+    return <InsightCard insight={insight} onAskDetails={() => {}} onFeedback={() => {}} />;
+};
+
+// Wrapper Component to fetch Subscriptions
+const SubscriptionListWrapper: React.FC = () => {
+    const [subscriptions, setSubscriptions] = useState<SubscriptionConfig[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchSubs = async () => {
+            try {
+                const subs = await backendService.getSubscriptions();
+                setSubscriptions(subs);
+            } catch (e) {
+                console.error("Failed to fetch subscriptions", e);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchSubs();
+    }, []);
+
+    if (loading) return <div className="p-4 text-slate-400 text-sm">Loading subscriptions...</div>;
+
+    return (
+        <div className="logistics-ai-widget space-y-3">
+             {subscriptions.length === 0 ? (
+                 <div className="text-slate-400 text-sm">No subscriptions found</div>
+             ) : (
+                 subscriptions.map(sub => (
+                     <SubscriptionCard key={sub.id} subscription={sub} />
+                 ))
+             )}
+        </div>
+    );
+};
+
 const LogisticsAI = {
     init: (config: LogisticsAIConfig) => {
         injectTailwind();
@@ -41,9 +109,7 @@ const LogisticsAI = {
     },
 
     renderChat: (containerId: string, options: { startMessage?: string } = {}) => {
-        // Ensure styles are present even if init wasn't called (though init is recommended)
         injectTailwind();
-
         const container = document.getElementById(containerId);
         if (!container) {
             console.error(`Container #${containerId} not found.`);
@@ -97,30 +163,26 @@ const LogisticsAI = {
         root.render(<EmbeddedChatWrapper />);
     },
 
-    renderInsightCard: (containerId: string, insight: Insight) => {
+    // Updated signature: pass insightId or 'latest' instead of object
+    renderInsightCard: (containerId: string, insightId: string = 'latest') => {
         injectTailwind();
         const container = document.getElementById(containerId);
         if (!container) return;
         const root = ReactDOM.createRoot(container);
         root.render(
             <div className="logistics-ai-widget">
-                <InsightCard insight={insight} onAskDetails={() => {}} onFeedback={() => {}} />
+                <InsightCardWrapper insightId={insightId} />
             </div>
         );
     },
 
-    renderSubscriptionList: (containerId: string, subscriptions: SubscriptionConfig[]) => {
+    // Updated signature: no object passed, fetches from backend
+    renderSubscriptionList: (containerId: string) => {
         injectTailwind();
         const container = document.getElementById(containerId);
         if (!container) return;
         const root = ReactDOM.createRoot(container);
-        root.render(
-            <div className="logistics-ai-widget space-y-3">
-                 {subscriptions.map(sub => (
-                     <SubscriptionCard key={sub.id} subscription={sub} />
-                 ))}
-            </div>
-        );
+        root.render(<SubscriptionListWrapper />);
     }
 };
 

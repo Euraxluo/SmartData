@@ -11,9 +11,11 @@ class InsightService:
     def __init__(self):
         self.adapter = DataSourceAdapter()
         self.api_key = os.environ.get("GEMINI_API_KEY")
-        if not self.api_key:
-             print("Warning: GEMINI_API_KEY not found")
-        self.client = genai.Client(api_key=self.api_key)
+        if self.api_key:
+            self.client = genai.Client(api_key=self.api_key)
+        else:
+            self.client = None
+            print("Warning: GEMINI_API_KEY not found. LLM features disabled.")
 
     def _fetch_context_data(self) -> Dict[str, Any]:
         """
@@ -53,6 +55,19 @@ class InsightService:
         """
         Generates insights using LLM based on database data.
         """
+
+        # Immediate fallback if no API key
+        if not self.client:
+             return [
+                Insight(
+                    id=str(uuid.uuid4()),
+                    title="数据分析服务暂时不可用",
+                    content="无法连接到 AI 智能分析服务，请检查 API 配置。(Missing GEMINI_API_KEY)",
+                    level="warning",
+                    date=datetime.now().strftime("%H:%M %p")
+                )
+            ]
+
         data_context = self._fetch_context_data()
 
         prompt = f"""

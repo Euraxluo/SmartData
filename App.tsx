@@ -4,8 +4,9 @@ import { InsightCard } from './components/InsightCard';
 import { ChatWidget } from './components/ChatWidget';
 import { SkillsView } from './components/SkillsView';
 import { ComplianceView } from './components/ComplianceView';
+import { DataCatalogView } from './components/DataCatalogView';
 import { backendService } from './services/backendService';
-import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle, BrainCircuit, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle, BrainCircuit, ShieldCheck, Database } from 'lucide-react';
 
 // --- Sub-Components for Views ---
 
@@ -211,6 +212,7 @@ const ProfileView = () => (
 const Sidebar = ({ isOpen, onClose, onNavigate }: { isOpen: boolean; onClose: () => void; onNavigate: (view: string) => void }) => {
   const menuItems = [
     { label: '仪表盘', value: 'home', icon: LayoutDashboard },
+    { label: '数据资产', value: 'data', icon: Database },
     { label: '通知消息', value: 'alerts', icon: Bell },
     { label: '技能管理', value: 'skills', icon: BrainCircuit },
     { label: '合规检查', value: 'compliance', icon: ShieldCheck },
@@ -339,6 +341,8 @@ function App() {
         return <SkillsView />;
       case 'compliance':
         return <ComplianceView />;
+      case 'data':
+        return <DataCatalogView />;
       default: 
         return (
             <HomeView

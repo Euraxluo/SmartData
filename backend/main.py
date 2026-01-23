@@ -21,6 +21,7 @@ from backend.eunomia.api.routers import public_router_factory, admin_router_fact
 from backend.skills.router import router as skills_router
 from backend.insights.router import router as insights_router
 from backend.agent.router import router as agent_router
+from backend.datasources.router import router as datasources_router
 from backend.agent.tools import mcp
 
 app = FastAPI()
@@ -96,6 +97,9 @@ app.include_router(agent_router, prefix="/api")
 
 # Insights API
 app.include_router(insights_router, prefix="/api")
+
+# Datasources API
+app.include_router(datasources_router, prefix="/api")
 
 # Eunomia API
 try:

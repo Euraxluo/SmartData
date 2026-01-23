@@ -1,0 +1,220 @@
+import React, { useState, useEffect } from 'react';
+import { backendService } from '../services/backendService';
+import { TableInfo } from '../types';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Database, Search, FileText, CheckCircle, Sparkles, Edit, Save, X, Loader2 } from 'lucide-react';
+
+export const DataCatalogView = () => {
+  const [tables, setTables] = useState<TableInfo[]>([]);
+  const [loadingTables, setLoadingTables] = useState(false);
+  const [selectedTable, setSelectedTable] = useState<string | null>(null);
+
+  // Metadata State
+  const [markdown, setMarkdown] = useState<string>('');
+  const [loadingMeta, setLoadingMeta] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  // Search
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    loadTables();
+  }, []);
+
+  useEffect(() => {
+    if (selectedTable) {
+        loadMetadata(selectedTable);
+    } else {
+        setMarkdown('');
+    }
+  }, [selectedTable]);
+
+  const loadTables = async () => {
+    setLoadingTables(true);
+    const data = await backendService.getTables();
+    setTables(data);
+    setLoadingTables(false);
+  };
+
+  const loadMetadata = async (tableName: string) => {
+      setLoadingMeta(true);
+      setIsEditing(false);
+      const content = await backendService.getTableMetadata(tableName);
+      setMarkdown(content);
+      setLoadingMeta(false);
+  };
+
+  const handleGenerate = async () => {
+      if (!selectedTable) return;
+      if (!confirm('这将会调用 AI 生成新的描述，可能覆盖现有内容。确定吗？')) return;
+
+      setGenerating(true);
+      const content = await backendService.generateTableMetadata(selectedTable);
+      setMarkdown(content);
+      setGenerating(false);
+
+      // Auto-switch to edit mode? Or just show?
+      // Just show for now, user can edit if they want.
+  };
+
+  const handleSave = async () => {
+      if (!selectedTable) return;
+      setSaving(true);
+      const success = await backendService.saveTableMetadata(selectedTable, editContent);
+      if (success) {
+          setMarkdown(editContent);
+          setIsEditing(false);
+          // Refresh list to update "has_metadata" status if needed
+          loadTables();
+      } else {
+          alert('保存失败');
+      }
+      setSaving(false);
+  };
+
+  const startEditing = () => {
+      setEditContent(markdown);
+      setIsEditing(true);
+  };
+
+  const filteredTables = tables.filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  return (
+    <div className="animate-fade-in flex h-[calc(100vh-140px)] gap-6">
+       {/* Sidebar: Table List */}
+       <div className="w-1/3 min-w-[250px] bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+            <div className="p-4 border-b border-slate-100">
+                <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-3">
+                    <Database size={18} className="text-blue-600"/> 数据表资产
+                </h3>
+                <div className="relative">
+                    <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
+                    <input
+                        type="text"
+                        placeholder="搜索表名..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                    />
+                </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {loadingTables ? (
+                    <div className="text-center py-8 text-slate-400 text-sm">加载中...</div>
+                ) : filteredTables.length === 0 ? (
+                    <div className="text-center py-8 text-slate-400 text-sm">未找到数据表</div>
+                ) : (
+                    filteredTables.map(table => (
+                        <button
+                            key={table.name}
+                            onClick={() => setSelectedTable(table.name)}
+                            className={`w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center justify-between group transition-colors ${selectedTable === table.name ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-600 hover:bg-slate-50'}`}
+                        >
+                            <span className="truncate" title={table.name}>{table.name}</span>
+                            {table.has_metadata && <CheckCircle size={14} className="text-green-500 shrink-0" />}
+                        </button>
+                    ))
+                )}
+            </div>
+       </div>
+
+       {/* Main Content: Metadata Viewer/Editor */}
+       <div className="flex-1 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+            {selectedTable ? (
+                <>
+                    {/* Header */}
+                    <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div className="flex items-center gap-3">
+                             <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                                 T
+                             </div>
+                             <div>
+                                 <h2 className="font-bold text-slate-800">{selectedTable}</h2>
+                                 <p className="text-xs text-slate-500">业务元数据文档</p>
+                             </div>
+                        </div>
+                        <div className="flex gap-2">
+                            {isEditing ? (
+                                <>
+                                    <button
+                                        onClick={() => setIsEditing(false)}
+                                        className="px-3 py-1.5 text-slate-600 text-sm hover:bg-slate-100 rounded-lg flex items-center gap-1"
+                                        disabled={saving}
+                                    >
+                                        <X size={16} /> 取消
+                                    </button>
+                                    <button
+                                        onClick={handleSave}
+                                        className="px-3 py-1.5 bg-blue-600 text-white text-sm hover:bg-blue-700 rounded-lg flex items-center gap-1 disabled:opacity-70"
+                                        disabled={saving}
+                                    >
+                                        {saving ? <Loader2 size={16} className="animate-spin"/> : <Save size={16} />}
+                                        保存
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <button
+                                        onClick={handleGenerate}
+                                        className="px-3 py-1.5 bg-white border border-indigo-200 text-indigo-600 text-sm hover:bg-indigo-50 rounded-lg flex items-center gap-1 shadow-sm transition-colors disabled:opacity-50"
+                                        disabled={generating}
+                                    >
+                                        {generating ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16} />}
+                                        {generating ? 'AI生成中...' : '智能生成'}
+                                    </button>
+                                    <button
+                                        onClick={startEditing}
+                                        className="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 rounded-lg flex items-center gap-1 shadow-sm transition-colors"
+                                    >
+                                        <Edit size={16} /> 编辑
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 overflow-y-auto p-6">
+                        {loadingMeta ? (
+                            <div className="h-full flex items-center justify-center text-slate-400">
+                                <Loader2 className="animate-spin mr-2" /> 加载文档...
+                            </div>
+                        ) : isEditing ? (
+                            <textarea
+                                className="w-full h-full p-4 text-sm font-mono text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 resize-none"
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                placeholder="# 请输入 Markdown 文档..."
+                            />
+                        ) : markdown ? (
+                            <div className="prose prose-sm prose-slate max-w-none">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                    {markdown}
+                                </ReactMarkdown>
+                            </div>
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-4">
+                                <FileText size={48} className="text-slate-200" />
+                                <div className="text-center">
+                                    <p className="font-medium">暂无元数据文档</p>
+                                    <p className="text-xs mt-1">点击右上角“智能生成”让 AI 自动分析，或者点击“编辑”手动撰写。</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </>
+            ) : (
+                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4">
+                    <Database size={64} className="opacity-20" />
+                    <p>请在左侧选择一个数据表以查看详情</p>
+                </div>
+            )}
+       </div>
+    </div>
+  );
+};

@@ -1,6 +1,7 @@
 from fastmcp import FastMCP
 from backend.datasources.adapter import DataSourceAdapter
 from backend.datasources.semantic import SemanticLayer
+from backend.datasources.metadata_store import MetadataStore
 from backend.skills.store import SkillStore
 from backend.security.auth import check_permission
 import json
@@ -9,6 +10,7 @@ import json
 data_adapter = DataSourceAdapter()
 semantic_layer = SemanticLayer()
 skill_store = SkillStore()
+metadata_store = MetadataStore()
 
 # Create MCP Server
 mcp = FastMCP("AgentTools")
@@ -22,7 +24,7 @@ def list_tables() -> list[str]:
 
 @mcp.tool
 def get_table_schema(table_name: str, principal: str = "user:analyst") -> dict:
-    """Returns schema for a table if allowed."""
+    """Returns schema for a table if allowed, including business metadata if available."""
     if not check_permission(principal, "read", table_name):
         return {"error": "Permission denied"}
 
@@ -37,7 +39,14 @@ def get_table_schema(table_name: str, principal: str = "user:analyst") -> dict:
         if check_permission(principal, "read", table_name, field):
              allowed_fields.append(field)
 
-    return {"table": table_name, "fields": allowed_fields}
+    # Fetch metadata
+    metadata = metadata_store.get_metadata(table_name)
+
+    return {
+        "table": table_name,
+        "fields": allowed_fields,
+        "business_documentation": metadata
+    }
 
 @mcp.tool
 def query_data(sql: str, principal: str = "user:analyst") -> str:
@@ -62,14 +71,24 @@ def query_data(sql: str, principal: str = "user:analyst") -> str:
 
 @mcp.tool
 def enrich_metadata(table_name: str) -> str:
-    """Uses AI to generate business descriptions for a table."""
+    """Retrieves or generates (using AI) business descriptions for a table."""
+    # Check if exists first
+    existing = metadata_store.get_metadata(table_name)
+    if existing:
+        return existing
+
     schema = data_adapter.get_schema()
     if table_name not in schema:
         return "Table not found"
 
     sample = data_adapter.get_table_sample(table_name)
-    meta = semantic_layer.enhance_metadata(table_name, schema[table_name], sample)
-    return meta.model_dump_json()
+    # Generate Markdown using Semantic Layer
+    meta_markdown = semantic_layer.generate_markdown_metadata(table_name, schema[table_name], sample)
+
+    # Save for persistence
+    metadata_store.save_metadata(table_name, meta_markdown)
+
+    return meta_markdown
 
 @mcp.tool
 def save_skill(name: str, description: str, steps_json: str) -> str:

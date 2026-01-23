@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Insight, SubscriptionConfig } from './types';
 import { InsightCard } from './components/InsightCard';
 import { ChatWidget } from './components/ChatWidget';
+import { backendService } from './services/backendService';
 import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Trash2, Sparkles, AlertCircle } from 'lucide-react';
 
 // Mock Data
@@ -277,6 +278,10 @@ function App() {
   // State to hold subscriptions created via Chat
   const [subscriptions, setSubscriptions] = useState<SubscriptionConfig[]>([]);
 
+  useEffect(() => {
+    backendService.getSubscriptions().then(setSubscriptions);
+  }, []);
+
   const handleOpenChat = (initialMsg: string = '') => {
     setChatInitialMessage(initialMsg);
     setChatInitialInput(''); // Clear input populated state
@@ -293,20 +298,21 @@ function App() {
     handleOpenChat(`请帮我详细分析一下这条洞察： "${insight.title}"`);
   };
   
-  const handleSaveSubscription = (subscription: Omit<SubscriptionConfig, 'id'>) => {
-    // Avoid duplicates based on title for this MVP
-    setSubscriptions(prev => {
-      if (prev.some(s => s.title === subscription.title)) return prev;
-      const newSubscription: SubscriptionConfig = {
-        ...subscription,
-        id: `sub_${Date.now()}` // Simple unique ID
-      };
-      return [newSubscription, ...prev];
-    });
+  const handleSaveSubscription = async (subscription: Omit<SubscriptionConfig, 'id'>) => {
+    // Check duplicates locally first
+    if (subscriptions.some(s => s.title === subscription.title)) return;
+
+    const savedSub = await backendService.saveSubscription(subscription);
+    if (savedSub) {
+      setSubscriptions(prev => [savedSub, ...prev]);
+    }
   };
 
-  const handleRemoveSubscription = (id: string) => {
-    setSubscriptions(prev => prev.filter(sub => sub.id !== id));
+  const handleRemoveSubscription = async (id: string) => {
+    const success = await backendService.deleteSubscription(id);
+    if (success) {
+      setSubscriptions(prev => prev.filter(sub => sub.id !== id));
+    }
   };
 
   const handleNavigateToAlerts = () => {

@@ -66,6 +66,24 @@ export class BackendService {
       onChunk("Error connecting to backend agent.");
     }
   }
+
+  async sendFeedback(messageId: string, feedbackType: 'like' | 'dislike' | null, comment: string | null): Promise<void> {
+    try {
+      await fetch(`${this.baseUrl}/feedback`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_id: messageId,
+          feedback_type: feedbackType,
+          comment: comment
+        }),
+      });
+    } catch (error) {
+      console.error("Error sending feedback:", error);
+    }
+  }
 }
 
 export const backendService = new BackendService();

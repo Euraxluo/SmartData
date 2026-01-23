@@ -30,3 +30,9 @@ class DataSourceAdapter:
 
     def get_table_sample(self, table: str, limit: int = 5) -> List[Dict[str, Any]]:
         return list(self.db[table].rows_where(limit=limit))
+
+    def get_table_row_count(self, table: str) -> int:
+        try:
+            return self.db[table].count
+        except Exception:
+            return 0

@@ -14,6 +14,25 @@ export interface EunomiaCheckResponse {
   details: string;
 }
 
+export interface CheckRequest {
+    principal: {
+        type: 'principal';
+        uri?: string;
+        attributes: Record<string, any>;
+    };
+    resource: {
+        type: 'resource';
+        uri?: string;
+        attributes: Record<string, any>;
+    };
+    action: string;
+}
+
+export interface CheckResponse {
+    allowed: boolean;
+    reason?: string;
+}
+
 export interface Policy {
   name: string;
   description?: string;
@@ -269,6 +288,23 @@ export class BackendService {
       }
   }
 
+  async runSingleComplianceCheck(request: CheckRequest): Promise<CheckResponse | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}/eunomia/check`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(request)
+      });
+      if (response.ok) {
+          return await response.json();
+      }
+      return null;
+    } catch (error) {
+      console.error("Error running single compliance check:", error);
+      return null;
+    }
+  }
+
   // --- Policy Management ---
 
   async getPolicies(): Promise<Policy[]> {
@@ -377,6 +413,20 @@ export class BackendService {
       } catch (error) {
           console.error("Error generating metadata:", error);
           return "Error generating metadata.";
+      }
+  }
+
+  async getTableSample(tableName: string): Promise<any[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/datasources/sample/${tableName}`);
+          if (response.ok) {
+              const json = await response.json();
+              return json.data || [];
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching sample:", error);
+          return [];
       }
   }
 }

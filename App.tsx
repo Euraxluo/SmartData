@@ -209,7 +209,7 @@ const ProfileView = () => (
   </div>
 );
 
-const Sidebar = ({ isOpen, onClose, onNavigate }: { isOpen: boolean; onClose: () => void; onNavigate: (view: string) => void }) => {
+const Sidebar = ({ isOpen, onClose, onNavigate, activeTab }: { isOpen: boolean; onClose: () => void; onNavigate: (view: string) => void, activeTab: string }) => {
   const menuItems = [
     { label: '仪表盘', value: 'home', icon: LayoutDashboard },
     { label: '数据资产', value: 'data', icon: Database },
@@ -222,14 +222,17 @@ const Sidebar = ({ isOpen, onClose, onNavigate }: { isOpen: boolean; onClose: ()
 
   return (
     <>
+      {/* Mobile Overlay */}
       <div 
-        className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`md:hidden fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
-      <div className={`fixed inset-y-0 left-0 w-64 bg-white z-50 shadow-xl transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="p-4 border-b border-slate-100 flex justify-between items-center">
-          <h2 className="font-bold text-lg text-slate-800">菜单</h2>
-          <button onClick={onClose} className="p-1 hover:bg-slate-100 active:bg-slate-200 rounded-full transition-colors"><X size={24} /></button>
+
+      {/* Sidebar Drawer/Static */}
+      <div className={`fixed inset-y-0 left-0 w-64 bg-white z-50 shadow-xl md:shadow-none md:border-r md:border-slate-200 transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
+        <div className="p-4 border-b border-slate-100 flex justify-between items-center h-[65px]">
+          <h2 className="font-bold text-lg text-slate-800">智能问数</h2>
+          <button onClick={onClose} className="p-1 hover:bg-slate-100 active:bg-slate-200 rounded-full transition-colors md:hidden"><X size={24} /></button>
         </div>
         <div className="p-4 space-y-2">
           {menuItems.map((item, idx) => (
@@ -239,9 +242,9 @@ const Sidebar = ({ isOpen, onClose, onNavigate }: { isOpen: boolean; onClose: ()
                  onNavigate(item.value);
                  onClose();
                }}
-               className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-50 active:bg-blue-50 active:text-blue-600 text-slate-700 font-medium transition-colors"
+               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === item.value ? 'bg-blue-50 text-blue-600' : 'hover:bg-slate-50 active:bg-blue-50 text-slate-700'}`}
              >
-               <item.icon size={20} className="opacity-70" />
+               <item.icon size={20} className={activeTab === item.value ? "opacity-100" : "opacity-70"} />
                {item.label}
              </button>
           ))}
@@ -363,10 +366,13 @@ function App() {
   return (
     <div className="min-h-screen bg-slate-50 pb-20 md:pb-0 relative">
       
-      <Sidebar isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} onNavigate={handleNavigate} />
+      <Sidebar isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} onNavigate={handleNavigate} activeTab={activeTab} />
+
+      {/* Main Container */}
+      <div className="md:ml-64 min-h-screen flex flex-col transition-all duration-300">
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between h-[65px]">
         <div className="flex items-center gap-3">
           <button 
             type="button"
@@ -377,10 +383,20 @@ function App() {
           </button>
           <button 
             onClick={handleResetToHome}
-            className="text-lg font-bold bg-gradient-to-r from-blue-700 to-blue-500 bg-clip-text text-transparent hover:opacity-80 transition-opacity"
+            className="text-lg font-bold bg-gradient-to-r from-blue-700 to-blue-500 bg-clip-text text-transparent hover:opacity-80 transition-opacity md:hidden"
           >
             智能问数 (演示版)
           </button>
+
+          {/* Desktop Title / Breadcrumb Placeholder */}
+          <h2 className="hidden md:block font-bold text-slate-700 text-lg">
+             {activeTab === 'home' && '仪表盘'}
+             {activeTab === 'data' && '数据资产'}
+             {activeTab === 'alerts' && '通知消息'}
+             {activeTab === 'skills' && '技能管理'}
+             {activeTab === 'compliance' && '合规检查'}
+             {activeTab === 'profile' && '个人中心'}
+          </h2>
         </div>
         <div className="flex items-center gap-3">
           <button 
@@ -404,9 +420,11 @@ function App() {
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-3xl mx-auto px-4 py-6">
+      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-6">
         {renderContent()}
       </main>
+
+      </div> {/* End Main Container */}
 
       {/* Floating Action Button for Chat */}
       {/* Updated: Removed md:hidden to show on Desktop as well, adjusted sizing for better visibility */}

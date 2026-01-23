@@ -77,3 +77,8 @@ export interface UserContext {
   role: 'HQ' | 'Province' | 'Site' | 'Driver';
   region: string;
 }
+
+export interface TableInfo {
+  name: string;
+  has_metadata: boolean;
+}

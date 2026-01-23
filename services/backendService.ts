@@ -1,4 +1,4 @@
-import { Message, PlanningStep, SubscriptionConfig, Insight } from '../types';
+import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo } from '../types';
 
 export interface Skill {
   id: string;
@@ -318,6 +318,65 @@ export class BackendService {
       } catch (error) {
           console.error("Error creating simple policy:", error);
           return null;
+      }
+  }
+
+  // --- Data Catalog ---
+
+  async getTables(): Promise<TableInfo[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/datasources/tables`);
+          if (response.ok) {
+              return await response.json();
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching tables:", error);
+          return [];
+      }
+  }
+
+  async getTableMetadata(tableName: string): Promise<string> {
+      try {
+          const response = await fetch(`${this.baseUrl}/datasources/metadata/${tableName}`);
+          if (response.ok) {
+              const json = await response.json();
+              return json.content || "";
+          }
+          return "";
+      } catch (error) {
+          console.error("Error fetching metadata:", error);
+          return "";
+      }
+  }
+
+  async saveTableMetadata(tableName: string, content: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/datasources/metadata/${tableName}`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ content })
+          });
+          return response.ok;
+      } catch (error) {
+          console.error("Error saving metadata:", error);
+          return false;
+      }
+  }
+
+  async generateTableMetadata(tableName: string): Promise<string> {
+      try {
+          const response = await fetch(`${this.baseUrl}/datasources/generate/${tableName}`, {
+              method: 'POST'
+          });
+          if (response.ok) {
+              const json = await response.json();
+              return json.content || "";
+          }
+          return "Error generating metadata.";
+      } catch (error) {
+          console.error("Error generating metadata:", error);
+          return "Error generating metadata.";
       }
   }
 }

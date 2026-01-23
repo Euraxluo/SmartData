@@ -1,64 +1,59 @@
 from typing import Dict, Any, List
-from pydantic import BaseModel, Field
 from google import genai
 import os
 import json
-
-class FieldMetadata(BaseModel):
-    name: str
-    description: str
-    semantic_type: str # e.g., "currency", "location", "timestamp"
-
-class TableMetadata(BaseModel):
-    table_name: str
-    description: str
-    fields: List[FieldMetadata]
 
 class SemanticLayer:
     def __init__(self, api_key: str = None):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
         if not self.api_key:
-             # Fallback or error, for now let's warn
-             print("Warning: No GEMINI_API_KEY found.")
+             print("Warning: No GEMINI_API_KEY found. Semantic features will be disabled.")
+             self.client = None
+        else:
+            try:
+                self.client = genai.Client(api_key=self.api_key)
+            except Exception as e:
+                print(f"Error initializing GenAI client: {e}")
+                self.client = None
 
-        self.client = genai.Client(api_key=self.api_key)
+    def generate_markdown_metadata(self, table_name: str, columns: List[str], sample_data: List[Dict]) -> str:
+        """
+        Uses LLM to generate a Markdown business description for a table.
+        """
+        if not self.client:
+             return f"# Table: {table_name}\n\nError: Semantic layer not configured (API Key missing)."
 
-    def enhance_metadata(self, table_name: str, columns: List[str], sample_data: List[Dict]) -> TableMetadata:
-        """
-        Uses LLM to generate business descriptions for a table.
-        """
         prompt = f"""
-        Analyze the following database table and provide semantic metadata.
+        You are a Data Steward. Analyze the following database table and provide comprehensive semantic metadata in Markdown format.
 
         Table Name: {table_name}
         Columns: {', '.join(columns)}
         Sample Data: {json.dumps(sample_data, default=str)}
 
-        Output JSON format:
-        {{
-            "table_name": "{table_name}",
-            "description": "Business description of what this table contains",
-            "fields": [
-                {{"name": "col1", "description": "desc", "semantic_type": "type"}}
-            ]
-        }}
+        Please generate a Markdown document with the following structure:
+
+        # Table: {table_name}
+
+        ## Business Description
+        [Provide a clear, business-friendly description of what this table represents, its grain, and usage.]
+
+        ## Fields
+        | Field Name | Type (Inferred) | Business Meaning |
+        | :--- | :--- | :--- |
+        | [field_name] | [type] | [Description of the field] |
+        ...
+
+        ## Potential Uses
+        - [Use Case 1]
+        - [Use Case 2]
         """
 
         try:
             response = self.client.models.generate_content(
                 model='gemini-2.0-flash',
-                contents=prompt,
-                config={
-                    'response_mime_type': 'application/json'
-                }
+                contents=prompt
             )
-            data = json.loads(response.text)
-            return TableMetadata(**data)
+            return response.text
         except Exception as e:
             print(f"Error enhancing metadata: {e}")
-            # Return basic metadata if LLM fails
-            return TableMetadata(
-                table_name=table_name,
-                description="Auto-generated description failed",
-                fields=[FieldMetadata(name=c, description="", semantic_type="unknown") for c in columns]
-            )
+            return f"# Table: {table_name}\n\nError generating metadata: {str(e)}"

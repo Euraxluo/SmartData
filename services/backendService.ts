@@ -43,6 +43,11 @@ export interface Policy {
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
 
+  setBaseUrl(url: string) {
+    // Remove trailing slash if present
+    this.baseUrl = url.replace(/\/$/, '');
+  }
+
   async sendMessageStream(
     messages: Message[],
     onChunk: (text: string, plan?: PlanningStep[]) => void

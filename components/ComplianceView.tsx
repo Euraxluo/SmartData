@@ -8,26 +8,8 @@ export const ComplianceView = () => {
 
   const runComplianceCheck = async () => {
     setLoading(true);
-    // Simulating multiple checks for now as the backend bulk endpoint exists
-    // Ideally we would fetch checks from a definition or just run a standard set
-    // For this prototype, we'll mock the request to the real backend endpoint if we knew the structure
-    // But since the backend expects specific "CheckRequest", we might need a simpler "Run All Checks" endpoint.
-    // Given the constraints, I'll simulate a check call or add a helper in backendService if needed.
-    // Let's assume we want to check a few standard policies.
-
-    // Actually, looking at backend, we have /api/eunomia/check.
-    // We need a way to know WHAT to check.
-    // For now, let's just display a placeholder that we are "Connected" to Eunomia
-    // and maybe run a dummy check if possible.
-
-    // To make this real, let's just simulate the UI flow for "Policy Enforcement".
-    await new Promise(r => setTimeout(r, 1500));
-
-    setResults([
-        { policy: "GDPR Data Privacy", status: 'pass', details: "User data encryption verified." },
-        { policy: "Access Control", status: 'pass', details: "Role-based access control (RBAC) is active." },
-        { policy: "API Rate Limiting", status: 'fail', details: "Rate limit configuration missing for /api/skills." }
-    ]);
+    const data = await backendService.runComplianceCheck();
+    setResults(data);
     setLoading(false);
   };
 

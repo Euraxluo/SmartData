@@ -22,12 +22,16 @@ export class BackendService {
     onChunk: (text: string, plan?: PlanningStep[]) => void
   ): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/chat/stream`, {
+      const response = await fetch(`${this.baseUrl}/v1/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: userMessage }),
+        body: JSON.stringify({
+            model: "default",
+            messages: [{ role: "user", content: userMessage }],
+            stream: true
+        }),
       });
 
       if (!response.body) {
@@ -46,32 +50,25 @@ export class BackendService {
         const chunk = decoder.decode(value, { stream: true });
         buffer += chunk;
 
-        // The backend sends lines of JSON.
         const lines = buffer.split('\n');
-
-        // Keep the last part in buffer if it's incomplete
-        // If the last character was \n, the last line will be empty string, which is fine
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-            if (!line.trim()) continue;
+            const trimmedLine = line.trim();
+            if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
+
+            const dataStr = trimmedLine.replace('data: ', '');
+            if (dataStr === '[DONE]') break;
+
             try {
-                const data = JSON.parse(line);
-                if (data.type === 'text') {
-                    fullText += data.content;
+                const data = JSON.parse(dataStr);
+                const delta = data.choices[0]?.delta?.content || '';
+                if (delta) {
+                    fullText += delta;
                     onChunk(fullText);
-                } else if (data.type === 'status') {
-                    // Could handle tool execution status updates here
-                    // For now, maybe append to text or separate status
-                    // onChunk(fullText + `\n*[System: ${data.content}]*\n`);
-                } else if (data.type === 'plan') {
-                    // Handle plan updates
-                    onChunk(fullText, data.plan);
                 }
             } catch (e) {
-                // Determine if it is just a plain text chunk (fallback)
-                // or partial json.
-                console.warn("Error parsing chunk", e, line);
+                console.warn("Error parsing SSE chunk", e, line);
             }
         }
       }
@@ -196,6 +193,66 @@ export class BackendService {
       } catch (error) {
           console.error("Error deleting skill:", error);
           return false;
+      }
+  }
+
+  async updateSkill(id: string, steps: PlanningStep[]): Promise<boolean> {
+    try {
+        const response = await fetch(`${this.baseUrl}/skills/${id}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(steps)
+        });
+        return response.ok;
+    } catch (error) {
+        console.error("Error updating skill:", error);
+        return false;
+    }
+  }
+
+  async runComplianceCheck(): Promise<EunomiaCheckResponse[]> {
+      try {
+          // Example scenarios for compliance check
+          const requests = [
+              {
+                  principal: { type: 'principal', uri: 'user:admin', attributes: { role: 'admin' } },
+                  resource: { type: 'resource', uri: 'system:config', attributes: { classification: 'confidential' } },
+                  action: 'update'
+              },
+              {
+                  principal: { type: 'principal', uri: 'user:guest', attributes: { role: 'guest' } },
+                  resource: { type: 'resource', uri: 'data:user_records', attributes: { classification: 'pii' } },
+                  action: 'read'
+              },
+              {
+                  principal: { type: 'principal', uri: 'user:analyst', attributes: { role: 'analyst' } },
+                  resource: { type: 'resource', uri: 'data:sales_report', attributes: { classification: 'internal' } },
+                  action: 'read'
+              }
+          ];
+
+          const response = await fetch(`${this.baseUrl}/eunomia/check/bulk`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(requests)
+          });
+
+          if (!response.ok) {
+               console.error("Compliance check failed", response.statusText);
+               return [];
+          }
+
+          const results = await response.json();
+          // Map results back to scenarios for display
+          return results.map((res: any, idx: number) => ({
+              policy: `Scenario ${idx + 1}: ${requests[idx].principal.uri} -> ${requests[idx].action} -> ${requests[idx].resource.uri}`,
+              status: res.allowed ? 'pass' : 'fail',
+              details: res.reason || (res.allowed ? "Allowed by policy" : "Denied by policy")
+          }));
+
+      } catch (error) {
+          console.error("Error running compliance check:", error);
+          return [];
       }
   }
 }

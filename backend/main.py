@@ -20,8 +20,14 @@ from backend.eunomia.server import EunomiaServer
 from backend.eunomia.api.routers import public_router_factory, admin_router_factory
 from backend.skills.router import router as skills_router
 from backend.insights.router import router as insights_router
+from backend.agent.router import router as agent_router
+from backend.agent.tools import mcp
 
 app = FastAPI()
+
+# Mount MCP Server (Agent Tools)
+# Expose MCP via SSE at /mcp/sse
+app.mount("/mcp", mcp.http_app(transport='sse'))
 
 class ChatRequest(BaseModel):
     message: str
@@ -84,6 +90,9 @@ def delete_subscription(subscription_id: str):
 
 # Skills API
 app.include_router(skills_router, prefix="/api")
+
+# Agent API (OpenAI Compatible)
+app.include_router(agent_router, prefix="/api")
 
 # Insights API
 app.include_router(insights_router, prefix="/api")

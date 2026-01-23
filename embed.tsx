@@ -11,29 +11,70 @@ interface LogisticsAIConfig {
 }
 
 const injectStyles = () => {
-    // Inject Tailwind
+    // Inject Tailwind CDN (Async)
     if (!document.querySelector('script[src*="tailwindcss.com"]')) {
         const script = document.createElement('script');
         script.src = "https://cdn.tailwindcss.com";
         document.head.appendChild(script);
     }
 
-    // Inject Custom Styles and Resets
+    // Inject Custom Scoped Styles (Critical CSS)
+    // This ensures the widget looks good immediately (FOUC prevention) and provides a fallback.
     const styleId = 'logistics-ai-styles';
     if (!document.getElementById(styleId)) {
         const style = document.createElement('style');
         style.id = styleId;
         style.textContent = `
-          /* Widget Scoped Reset/Defaults */
+          /* Widget Scoped Reset & Base Styles */
           .logistics-ai-widget {
-              font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+              font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
               color: #334155; /* slate-700 */
               line-height: 1.5;
+              font-size: 14px;
           }
           .logistics-ai-widget * {
               box-sizing: border-box;
           }
 
+          /* Polyfill/Shim for Common Tailwind Classes used in Components */
+          /* These apply if Tailwind hasn't loaded yet or is overridden */
+          .logistics-ai-widget .bg-white { background-color: white; }
+          .logistics-ai-widget .bg-slate-50 { background-color: #f8fafc; }
+          .logistics-ai-widget .rounded-xl { border-radius: 0.75rem; }
+          .logistics-ai-widget .rounded-lg { border-radius: 0.5rem; }
+          .logistics-ai-widget .border { border-width: 1px; border-style: solid; border-color: #e2e8f0; }
+          .logistics-ai-widget .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+          .logistics-ai-widget .p-4 { padding: 1rem; }
+          .logistics-ai-widget .p-3 { padding: 0.75rem; }
+          .logistics-ai-widget .mb-4 { margin-bottom: 1rem; }
+          .logistics-ai-widget .flex { display: flex; }
+          .logistics-ai-widget .items-center { align-items: center; }
+          .logistics-ai-widget .justify-between { justify-content: space-between; }
+          .logistics-ai-widget .gap-3 { gap: 0.75rem; }
+          .logistics-ai-widget .gap-2 { gap: 0.5rem; }
+          .logistics-ai-widget .font-semibold { font-weight: 600; }
+          .logistics-ai-widget .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+          .logistics-ai-widget .text-xs { font-size: 0.75rem; line-height: 1rem; }
+          .logistics-ai-widget .text-slate-500 { color: #64748b; }
+          .logistics-ai-widget .text-slate-700 { color: #334155; }
+
+          /* Level Specifics (Fallbacks) */
+          .logistics-ai-widget .bg-orange-50 { background-color: #fff7ed; }
+          .logistics-ai-widget .text-orange-700 { color: #c2410c; }
+          .logistics-ai-widget .text-orange-500 { color: #f97316; }
+          .logistics-ai-widget .border-orange-200 { border-color: #fed7aa; }
+
+          .logistics-ai-widget .bg-green-50 { background-color: #f0fdf4; }
+          .logistics-ai-widget .text-green-700 { color: #15803d; }
+          .logistics-ai-widget .text-green-500 { color: #22c55e; }
+          .logistics-ai-widget .border-green-200 { border-color: #bbf7d0; }
+
+          .logistics-ai-widget .bg-blue-50 { background-color: #eff6ff; }
+          .logistics-ai-widget .text-blue-700 { color: #1d4ed8; }
+          .logistics-ai-widget .text-blue-500 { color: #3b82f6; }
+          .logistics-ai-widget .border-blue-200 { border-color: #bfdbfe; }
+
+          /* Scrollbar & Animation */
           ::-webkit-scrollbar { width: 4px; height: 4px; }
           ::-webkit-scrollbar-track { background: transparent; }
           ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }

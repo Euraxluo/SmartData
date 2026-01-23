@@ -10,18 +10,30 @@ interface LogisticsAIConfig {
     apiUrl: string;
 }
 
-const injectTailwind = () => {
+const injectStyles = () => {
+    // Inject Tailwind
     if (!document.querySelector('script[src*="tailwindcss.com"]')) {
         const script = document.createElement('script');
         script.src = "https://cdn.tailwindcss.com";
         document.head.appendChild(script);
     }
-    // Also inject the custom styles from index.html
+
+    // Inject Custom Styles and Resets
     const styleId = 'logistics-ai-styles';
     if (!document.getElementById(styleId)) {
         const style = document.createElement('style');
         style.id = styleId;
         style.textContent = `
+          /* Widget Scoped Reset/Defaults */
+          .logistics-ai-widget {
+              font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+              color: #334155; /* slate-700 */
+              line-height: 1.5;
+          }
+          .logistics-ai-widget * {
+              box-sizing: border-box;
+          }
+
           ::-webkit-scrollbar { width: 4px; height: 4px; }
           ::-webkit-scrollbar-track { background: transparent; }
           ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -39,13 +51,9 @@ const InsightCardWrapper: React.FC<{ insightId?: string }> = ({ insightId }) => 
 
     useEffect(() => {
         const fetchInsight = async () => {
-            // If insightId is 'latest' or undefined, we might want a specific endpoint
-            // For now, let's just get all and pick the first one as 'latest' simulation
-            // In a real scenario: backendService.getInsight(insightId)
             try {
                 const insights = await backendService.getInsights();
                 if (insights && insights.length > 0) {
-                     // If ID is provided, try to find it, otherwise take first
                     const found = insightId && insightId !== 'latest'
                         ? insights.find(i => i.id === insightId)
                         : insights[0];
@@ -60,8 +68,8 @@ const InsightCardWrapper: React.FC<{ insightId?: string }> = ({ insightId }) => 
         fetchInsight();
     }, [insightId]);
 
-    if (loading) return <div className="p-4 text-slate-400 text-sm">Loading insight...</div>;
-    if (!insight) return <div className="p-4 text-slate-400 text-sm">No insight available</div>;
+    if (loading) return <div className="p-4 text-slate-400 text-sm font-sans">Loading insight...</div>;
+    if (!insight) return <div className="p-4 text-slate-400 text-sm font-sans">No insight available</div>;
 
     return <InsightCard insight={insight} onAskDetails={() => {}} onFeedback={() => {}} />;
 };
@@ -85,12 +93,12 @@ const SubscriptionListWrapper: React.FC = () => {
         fetchSubs();
     }, []);
 
-    if (loading) return <div className="p-4 text-slate-400 text-sm">Loading subscriptions...</div>;
+    if (loading) return <div className="p-4 text-slate-400 text-sm font-sans">Loading subscriptions...</div>;
 
     return (
         <div className="logistics-ai-widget space-y-3">
              {subscriptions.length === 0 ? (
-                 <div className="text-slate-400 text-sm">No subscriptions found</div>
+                 <div className="text-slate-400 text-sm font-sans">No subscriptions found</div>
              ) : (
                  subscriptions.map(sub => (
                      <SubscriptionCard key={sub.id} subscription={sub} />
@@ -102,14 +110,14 @@ const SubscriptionListWrapper: React.FC = () => {
 
 const LogisticsAI = {
     init: (config: LogisticsAIConfig) => {
-        injectTailwind();
+        injectStyles();
         if (config.apiUrl) {
             backendService.setBaseUrl(config.apiUrl);
         }
     },
 
     renderChat: (containerId: string, options: { startMessage?: string } = {}) => {
-        injectTailwind();
+        injectStyles();
         const container = document.getElementById(containerId);
         if (!container) {
             console.error(`Container #${containerId} not found.`);
@@ -142,14 +150,15 @@ const LogisticsAI = {
                             boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
                             cursor: 'pointer',
                             zIndex: 9999,
-                            border: 'none'
+                            border: 'none',
+                            fontFamily: 'ui-sans-serif, system-ui, sans-serif'
                         }}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                     </button>
 
                     {isOpen && (
-                        <div style={{ position: 'relative', zIndex: 10000 }}>
+                        <div style={{ position: 'relative', zIndex: 10000, fontFamily: 'ui-sans-serif, system-ui, sans-serif' }}>
                             <ChatWidget
                                 onClose={() => setIsOpen(false)}
                                 startMessage={options.startMessage}
@@ -163,9 +172,8 @@ const LogisticsAI = {
         root.render(<EmbeddedChatWrapper />);
     },
 
-    // Updated signature: pass insightId or 'latest' instead of object
     renderInsightCard: (containerId: string, insightId: string = 'latest') => {
-        injectTailwind();
+        injectStyles();
         const container = document.getElementById(containerId);
         if (!container) return;
         const root = ReactDOM.createRoot(container);
@@ -176,9 +184,8 @@ const LogisticsAI = {
         );
     },
 
-    // Updated signature: no object passed, fetches from backend
     renderSubscriptionList: (containerId: string) => {
-        injectTailwind();
+        injectStyles();
         const container = document.getElementById(containerId);
         if (!container) return;
         const root = ReactDOM.createRoot(container);

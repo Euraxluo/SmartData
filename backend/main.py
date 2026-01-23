@@ -13,6 +13,11 @@ load_dotenv(".env.local", override=True)
 from backend.agent.orchestrator import AgentOrchestrator
 from backend.feedback.models import FeedbackRequest
 from backend.feedback.store import FeedbackStore
+from backend.subscriptions.models import SubscriptionCreateRequest
+from backend.subscriptions.store import SubscriptionStore
+
+from backend.eunomia.server import EunomiaServer
+from backend.eunomia.api.routers import public_router_factory
 
 app = FastAPI()
 
@@ -47,6 +52,40 @@ def submit_feedback(request: FeedbackRequest):
         comment=request.comment
     )
     return {"status": "success", "data": result}
+
+# Subscriptions API
+
+@app.post("/api/subscriptions")
+def create_subscription(request: SubscriptionCreateRequest):
+    store = SubscriptionStore()
+    result = store.create_subscription(
+        title=request.title,
+        frequency=request.frequency,
+        channel=request.channel
+    )
+    return {"status": "success", "data": result}
+
+@app.get("/api/subscriptions")
+def get_subscriptions():
+    store = SubscriptionStore()
+    result = store.get_all_subscriptions()
+    return {"status": "success", "data": result}
+
+@app.delete("/api/subscriptions/{subscription_id}")
+def delete_subscription(subscription_id: str):
+    store = SubscriptionStore()
+    result = store.delete_subscription(subscription_id)
+    if result:
+        return {"status": "success"}
+    else:
+        return {"status": "error", "message": "Subscription not found"}
+
+# Eunomia API (Planned Backend Content)
+try:
+    eunomia_server = EunomiaServer()
+    app.include_router(public_router_factory(eunomia_server), prefix="/api/eunomia")
+except Exception as e:
+    print(f"Warning: Eunomia initialization failed: {e}")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

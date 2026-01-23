@@ -1,4 +1,4 @@
-import { Message, PlanningStep } from '../types';
+import { Message, PlanningStep, SubscriptionConfig } from '../types';
 
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
@@ -82,6 +82,51 @@ export class BackendService {
       });
     } catch (error) {
       console.error("Error sending feedback:", error);
+    }
+  }
+
+  async getSubscriptions(): Promise<SubscriptionConfig[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/subscriptions`);
+      const json = await response.json();
+      if (json.status === 'success') {
+        return json.data;
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching subscriptions:", error);
+      return [];
+    }
+  }
+
+  async saveSubscription(subscription: Omit<SubscriptionConfig, 'id'>): Promise<SubscriptionConfig | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}/subscriptions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(subscription),
+      });
+      const json = await response.json();
+      if (json.status === 'success') {
+        return json.data;
+      }
+      return null;
+    } catch (error) {
+      console.error("Error saving subscription:", error);
+      return null;
+    }
+  }
+
+  async deleteSubscription(id: string): Promise<boolean> {
+     try {
+      const response = await fetch(`${this.baseUrl}/subscriptions/${id}`, {
+        method: 'DELETE',
+      });
+      const json = await response.json();
+      return json.status === 'success';
+    } catch (error) {
+      console.error("Error deleting subscription:", error);
+      return false;
     }
   }
 }

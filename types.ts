@@ -25,8 +25,6 @@ export interface PlanningStep {
 
 export interface SubscriptionConfig {
   id: string;
-  id: string;
-  id: string;
   title: string;
   frequency: string;
   channel?: string;

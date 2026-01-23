@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uvicorn
 import os
@@ -25,6 +26,15 @@ from backend.datasources.router import router as datasources_router
 from backend.agent.tools import mcp
 
 app = FastAPI()
+
+# Enable CORS for embedded widgets
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount MCP Server (Agent Tools)
 # Expose MCP via SSE at /mcp/sse

@@ -6,6 +6,7 @@ import json
 import time
 import os
 import uuid
+import asyncio
 from backend.agent.orchestrator import AgentOrchestrator
 
 router = APIRouter()
@@ -19,11 +20,85 @@ class ChatCompletionRequest(BaseModel):
     messages: List[Message]
     stream: bool = False
 
+async def _generate_simulated_chat_stream(request: ChatCompletionRequest):
+    """
+    Simulates a chat stream when no API key is present.
+    """
+    chat_id = f"chatcmpl-{uuid.uuid4()}"
+    created_time = int(time.time())
+
+    # Simple simulated response logic
+    user_msg = request.messages[-1].content if request.messages else ""
+
+    response_text = f"**[Demo Mode]**\n\nI received your message: \"{user_msg}\"\n\nSince the `GEMINI_API_KEY` is not configured, I am running in simulation mode. I can't generate real AI responses, but I can confirm the system is connected and functioning."
+
+    # Simulate typing delay
+    chunks = response_text.split(" ")
+
+    for i, word in enumerate(chunks):
+        content = word + (" " if i < len(chunks) - 1 else "")
+        response_chunk = {
+            "id": chat_id,
+            "object": "chat.completion.chunk",
+            "created": created_time,
+            "model": request.model,
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": { "content": content },
+                    "finish_reason": None
+                }
+            ]
+        }
+        yield f"data: {json.dumps(response_chunk)}\n\n"
+        await asyncio.sleep(0.05) # Small delay for realism
+
+    # Final chunk
+    final_chunk = {
+        "id": chat_id,
+        "object": "chat.completion.chunk",
+        "created": created_time,
+        "model": request.model,
+        "choices": [
+            {
+                "index": 0,
+                "delta": {},
+                "finish_reason": "stop"
+            }
+        ]
+    }
+    yield f"data: {json.dumps(final_chunk)}\n\n"
+    yield "data: [DONE]\n\n"
+
 @router.post("/v1/chat/completions")
 async def chat_completions(request: ChatCompletionRequest):
     api_key = os.environ.get("GEMINI_API_KEY")
+
+    # Fallback to simulation if API Key is missing
     if not api_key:
-        raise HTTPException(status_code=500, detail="API Key missing")
+        if request.stream:
+             return StreamingResponse(_generate_simulated_chat_stream(request), media_type="text/event-stream")
+        else:
+             # Non-streaming simulation
+             return {
+                "id": f"chatcmpl-{uuid.uuid4()}",
+                "object": "chat.completion",
+                "created": int(time.time()),
+                "model": request.model,
+                "choices": [{
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "**[Demo Mode]** API Key missing. Simulation active."
+                    },
+                    "finish_reason": "stop"
+                }],
+                "usage": {
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0
+                }
+            }
 
     if not request.messages:
          raise HTTPException(status_code=400, detail="No messages found")

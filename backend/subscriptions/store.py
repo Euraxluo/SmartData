@@ -13,6 +13,7 @@ class SubscriptionStore:
         self._init_tables()
 
     def _init_tables(self):
+        # Create table if not exists
         if "subscriptions" not in self.db.table_names():
             self.db["subscriptions"].create({
                 "id": str,
@@ -22,6 +23,29 @@ class SubscriptionStore:
                 "created_at": str,
                 "updated_at": str
             }, pk="id")
+
+        # Seed default data if empty (Demo Mode)
+        if self.db["subscriptions"].count == 0:
+            now = datetime.now().isoformat()
+            demo_subs = [
+                {
+                    "id": str(uuid.uuid4()),
+                    "title": "Daily Operational Report",
+                    "frequency": "daily",
+                    "channel": "email",
+                    "created_at": now,
+                    "updated_at": now
+                },
+                {
+                    "id": str(uuid.uuid4()),
+                    "title": "High Delay Alerts (>10%)",
+                    "frequency": "realtime",
+                    "channel": "sms",
+                    "created_at": now,
+                    "updated_at": now
+                }
+            ]
+            self.db["subscriptions"].insert_all(demo_subs)
 
     def create_subscription(self, title: str, frequency: str, channel: Optional[str] = None) -> Subscription:
         now = datetime.now().isoformat()

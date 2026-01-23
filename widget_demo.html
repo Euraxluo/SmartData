@@ -27,19 +27,6 @@
         // Init
         if (window.LogisticsAI) {
             window.LogisticsAI.init({
-                apiUrl: 'http://localhost:8000' // Base URL (not /api because backendService appends /api or paths?)
-                // Wait, backendService.ts says: private baseUrl = '/api';
-                // And I added setBaseUrl.
-                // If I pass 'http://localhost:8000', then methods will call 'http://localhost:8000/subscriptions' ?
-                // Let's check backendService.ts again.
-                // It does `fetch(`${this.baseUrl}/subscriptions`)`.
-                // Currently it expects `/api` prefix in many places?
-                // Ah, the original code had: `private baseUrl = '/api';`
-                // And calls were: `${this.baseUrl}/v1/chat/completions` -> `/api/v1/chat/completions`.
-                // Or `${this.baseUrl}/subscriptions` -> `/api/subscriptions`.
-                // So if I am on a different domain, I need `http://localhost:8000/api`.
-            });
-            window.LogisticsAI.init({
                 apiUrl: 'http://localhost:8000/api'
             });
 
@@ -49,25 +36,12 @@
             });
 
             // Render Insight Card
-            const mockInsight = {
-                id: '1',
-                title: 'Embedded Insight: High Delay',
-                description: 'This card is rendered via the embedded SDK.',
-                level: 'warning',
-                type: 'operational',
-                metric: 'Delay Rate',
-                change: '+15%',
-                timestamp: new Date().toISOString(),
-                tags: ['logistics', 'delay']
-            };
-            window.LogisticsAI.renderInsightCard('insight-container', mockInsight);
+            // Fetches the latest generated insight from the backend
+            window.LogisticsAI.renderInsightCard('insight-container', 'latest');
 
             // Render Subscription List
-            const mockSubscriptions = [
-                { id: '1', title: 'Daily Report', frequency: 'daily', channel: 'email' },
-                { id: '2', title: 'Urgent Alerts', frequency: 'realtime', channel: 'sms' }
-            ];
-            window.LogisticsAI.renderSubscriptionList('subscription-container', mockSubscriptions);
+            // Fetches the user's subscriptions from the backend
+            window.LogisticsAI.renderSubscriptionList('subscription-container');
         } else {
             console.error("LogisticsAI SDK not loaded");
         }

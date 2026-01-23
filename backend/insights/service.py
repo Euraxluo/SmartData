@@ -11,13 +11,15 @@ class InsightService:
     def __init__(self):
         self.adapter = DataSourceAdapter()
         self.api_key = os.environ.get("GEMINI_API_KEY")
-        if not self.api_key:
-             print("Warning: GEMINI_API_KEY not found")
-        self.client = genai.Client(api_key=self.api_key)
+        if self.api_key:
+            self.client = genai.Client(api_key=self.api_key)
+        else:
+            self.client = None
+            print("Warning: GEMINI_API_KEY not found. LLM features disabled.")
 
     def _fetch_context_data(self) -> Dict[str, Any]:
         """
-        Fetches sample data from the database to provide context for the LLM.
+        Fetches sample data from the database to provide context for the LLM or Simulation.
         """
         context = {}
         try:
@@ -49,11 +51,56 @@ class InsightService:
 
         return context
 
+    def _generate_simulated_insights(self, context: Dict[str, Any]) -> List[Insight]:
+        """
+        Generates deterministic insights based on data rules when LLM is unavailable.
+        """
+        insights = []
+
+        # Rule 1: Delay Analysis
+        delayed_count = context.get('waybills', {}).get('delayed_count', 0)
+        total_waybills = context.get('waybills', {}).get('total', 1)
+        delay_rate = (delayed_count / total_waybills) * 100 if total_waybills > 0 else 0
+
+        if delay_rate > 10:
+            insights.append(Insight(
+                id=str(uuid.uuid4()),
+                title=f"[Demo] High Delay Rate: {delay_rate:.1f}%",
+                content=f"**Note: This is a simulated insight.**\n\nCurrent delay rate is **{delay_rate:.1f}%** ({delayed_count}/{total_waybills} orders). \n\n**Recommendation:** Investigate recent delayed waybills and check regional traffic.",
+                level="warning",
+                date=datetime.now().strftime("%H:%M %p")
+            ))
+        else:
+            insights.append(Insight(
+                id=str(uuid.uuid4()),
+                title="[Demo] Efficiency Normal",
+                content=f"Delay rate is within acceptable limits ({delay_rate:.1f}%). Continue monitoring.",
+                level="success",
+                date=datetime.now().strftime("%H:%M %p")
+            ))
+
+        # Rule 2: Utilization Analysis
+        avg_load = context.get('dispatch', {}).get('average_loading_rate', 0)
+        if avg_load < 0.8:
+             insights.append(Insight(
+                id=str(uuid.uuid4()),
+                title=f"[Demo] Low Utilization: {(avg_load*100):.1f}%",
+                content=f"Average vehicle loading rate is **{(avg_load*100):.1f}%**, which is below the 80% target. \n\n**Recommendation:** Consolidate shipments to improve efficiency.",
+                level="info",
+                date=datetime.now().strftime("%H:%M %p")
+            ))
+
+        return insights
+
     def get_insights(self) -> List[Insight]:
         """
         Generates insights using LLM based on database data.
         """
         data_context = self._fetch_context_data()
+
+        # Fallback to simulation if no API key
+        if not self.client:
+             return self._generate_simulated_insights(data_context)
 
         prompt = f"""
         You are an intelligent operational assistant for a logistics company.
@@ -103,13 +150,5 @@ class InsightService:
 
         except Exception as e:
             print(f"Error generating insights via LLM: {e}")
-            # Fallback if LLM fails
-            return [
-                Insight(
-                    id=str(uuid.uuid4()),
-                    title="数据分析服务暂时不可用",
-                    content="无法连接到 AI 智能分析服务，请检查网络或 API 配置。",
-                    level="warning",
-                    date=datetime.now().strftime("%H:%M %p")
-                )
-            ]
+            # Fallback if LLM fails (but we have data)
+            return self._generate_simulated_insights(data_context)

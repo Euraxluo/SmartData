@@ -429,6 +429,7 @@ function App() {
         type="button"
         onClick={() => handleOpenChat()}
         className="fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full shadow-lg shadow-blue-500/30 flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all z-40"
+        aria-label="打开智能助手"
       >
         <MessageSquareText size={24} />
       </button>

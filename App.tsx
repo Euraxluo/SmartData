@@ -7,6 +7,7 @@ import { ComplianceView } from './components/ComplianceView';
 import { DataCatalogView } from './components/DataCatalogView';
 import { SubscriptionCard } from './components/SubscriptionCard';
 import { EmbedModal } from './components/EmbedModal';
+import { FeedbackView } from './components/FeedbackView';
 import { backendService } from './services/backendService';
 import { LayoutDashboard, Bell, MessageSquareText, Menu, Search, UserCircle, X, Settings, LogOut, ChevronRight, History, Clock, BellRing, Sparkles, AlertCircle, BrainCircuit, ShieldCheck, Database, Code } from 'lucide-react';
 
@@ -155,7 +156,7 @@ const AlertsView = ({ onAskDetails, onFeedback, subscriptions, onRemoveSubscript
   </div>
 );
 
-const ProfileView = ({ onOpenEmbed }: { onOpenEmbed: () => void }) => (
+const ProfileView = ({ onOpenEmbed, onViewFeedback }: { onOpenEmbed: () => void, onViewFeedback: () => void }) => (
   <div className="animate-fade-in">
     <h2 className="text-2xl font-bold text-slate-800 mb-6">用户资料</h2>
     
@@ -181,6 +182,16 @@ const ProfileView = ({ onOpenEmbed }: { onOpenEmbed: () => void }) => (
               <Code size={20} />
             </div>
             <span className="font-medium text-slate-700">系统集成 (Embed)</span>
+          </div>
+          <ChevronRight size={18} className="text-slate-300" />
+      </button>
+
+      <button onClick={onViewFeedback} className="w-full flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm active:bg-slate-50 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-slate-50 text-slate-600">
+              <MessageSquareText size={20} />
+            </div>
+            <span className="font-medium text-slate-700">反馈记录</span>
           </div>
           <ChevronRight size={18} className="text-slate-300" />
       </button>
@@ -336,7 +347,9 @@ function App() {
           />
         );
       case 'profile': 
-        return <ProfileView onOpenEmbed={() => setIsEmbedModalOpen(true)} />;
+        return <ProfileView onOpenEmbed={() => setIsEmbedModalOpen(true)} onViewFeedback={() => setActiveTab('feedback')} />;
+      case 'feedback':
+        return <FeedbackView />;
       case 'skills':
         return <SkillsView />;
       case 'compliance':
@@ -393,6 +406,7 @@ function App() {
              {activeTab === 'skills' && '技能管理'}
              {activeTab === 'compliance' && '合规检查'}
              {activeTab === 'profile' && '个人中心'}
+             {activeTab === 'feedback' && '反馈记录'}
           </h2>
         </div>
         <div className="flex items-center gap-3">

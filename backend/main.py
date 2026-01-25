@@ -72,6 +72,12 @@ def submit_feedback(request: FeedbackRequest):
     )
     return {"status": "success", "data": result}
 
+@app.get("/api/feedback")
+def get_feedback_list():
+    store = FeedbackStore()
+    result = store.get_all_feedback()
+    return {"status": "success", "data": result}
+
 # Subscriptions API
 
 @app.post("/api/subscriptions")

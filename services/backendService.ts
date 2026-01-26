@@ -40,6 +40,15 @@ export interface Policy {
   default_effect: string;
 }
 
+export interface FeedbackRecord {
+  id: string;
+  message_id: string;
+  feedback_type: 'like' | 'dislike' | null;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
 
@@ -131,6 +140,20 @@ export class BackendService {
     } catch (error) {
       console.error("Error sending feedback:", error);
     }
+  }
+
+  async getFeedbackList(): Promise<FeedbackRecord[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/feedback`);
+          const json = await response.json();
+          if (json.status === 'success') {
+              return json.data;
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching feedback list:", error);
+          return [];
+      }
   }
 
   async getSubscriptions(): Promise<SubscriptionConfig[]> {
@@ -233,12 +256,12 @@ export class BackendService {
       }
   }
 
-  async updateSkill(id: string, steps: PlanningStep[]): Promise<boolean> {
+  async updateSkill(id: string, name: string, description: string, steps: PlanningStep[]): Promise<boolean> {
     try {
         const response = await fetch(`${this.baseUrl}/skills/${id}`, {
             method: 'PUT',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(steps)
+            body: JSON.stringify({ name, description, steps })
         });
         return response.ok;
     } catch (error) {

@@ -1,3 +1,4 @@
-## 2026-01-25 - [Custom Disclosure Accessibility]
-**Learning:** The `InsightCard` component uses a clickable `div` as a disclosure widget but missed the `aria-expanded` state, making it opaque to screen readers. Custom interactive cards must explicitly manage this state.
-**Action:** When creating toggleable cards, always pair the `onClick` handler with `aria-expanded` and ensure the container has `role="button"`.
+
+## 2025-05-18 - Localized ARIA Labels
+**Learning:** The application uses Chinese for all UI text and `title` tooltips. Adding English ARIA labels to icon-only buttons would create a mismatched experience for screen reader users.
+**Action:** Always check the existing `title` attribute or UI context to determine the correct language (Chinese) for `aria-label` attributes. Do not default to English labels if the app is localized.

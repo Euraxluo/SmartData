@@ -40,26 +40,9 @@ app.add_middleware(
 # Expose MCP via SSE at /mcp/sse
 app.mount("/mcp", mcp.http_app(transport='sse'))
 
-class ChatRequest(BaseModel):
-    message: str
-
 @app.get("/")
 def health_check():
     return {"status": "ok", "message": "Backend initialized"}
-
-@app.post("/api/chat/stream")
-async def chat_stream(request: ChatRequest):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        return {"error": "API Key missing"}
-
-    orchestrator = AgentOrchestrator(api_key=api_key)
-
-    async def event_generator():
-        async for chunk in orchestrator.stream_chat(request.message):
-            yield chunk + "\n"
-
-    return StreamingResponse(event_generator(), media_type="application/json")
 
 @app.post("/api/feedback")
 def submit_feedback(request: FeedbackRequest):
@@ -70,6 +53,12 @@ def submit_feedback(request: FeedbackRequest):
         feedback_type=request.feedback_type,
         comment=request.comment
     )
+    return {"status": "success", "data": result}
+
+@app.get("/api/feedback")
+def get_feedback_list():
+    store = FeedbackStore()
+    result = store.get_all_feedback()
     return {"status": "success", "data": result}
 
 # Subscriptions API

@@ -74,9 +74,11 @@ class SkillStore:
             ))
         return skills
 
-    def update_skill(self, skill_id: str, steps: List[PlanStep]) -> bool:
+    def update_skill(self, skill_id: str, name: str, description: str, steps: List[PlanStep]) -> bool:
         try:
              self.db["skills"].update(skill_id, {
+                 "name": name,
+                 "description": description,
                  "steps": json.dumps([s.model_dump() for s in steps]),
                  "updated_at": datetime.now().isoformat()
              })

@@ -11,6 +11,11 @@ class CreateSkillRequest(BaseModel):
     description: str
     steps: List[PlanStep]
 
+class UpdateSkillRequest(BaseModel):
+    name: str
+    description: str
+    steps: List[PlanStep]
+
 @router.get("/skills", response_model=List[Skill])
 def get_skills():
     store = SkillStore()
@@ -22,9 +27,9 @@ def create_skill(request: CreateSkillRequest):
     return store.save_skill(request.name, request.description, request.steps)
 
 @router.put("/skills/{skill_id}", response_model=bool)
-def update_skill(skill_id: str, steps: List[PlanStep]):
+def update_skill(skill_id: str, request: UpdateSkillRequest):
     store = SkillStore()
-    result = store.update_skill(skill_id, steps)
+    result = store.update_skill(skill_id, request.name, request.description, request.steps)
     if not result:
         raise HTTPException(status_code=404, detail="Skill not found")
     return result

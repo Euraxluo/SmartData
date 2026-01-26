@@ -90,3 +90,18 @@ class FeedbackStore:
                 updated_at=datetime.fromisoformat(row["updated_at"])
             )
         return None
+
+    def get_all_feedback(self) -> List[Feedback]:
+        rows = self.db["feedback"].rows
+        # Sort by updated_at desc
+        rows = sorted(rows, key=lambda x: x["updated_at"], reverse=True)
+        return [
+            Feedback(
+                id=row["id"],
+                message_id=row["message_id"],
+                feedback_type=row["feedback_type"],
+                comment=row["comment"],
+                created_at=datetime.fromisoformat(row["created_at"]),
+                updated_at=datetime.fromisoformat(row["updated_at"])
+            ) for row in rows
+        ]

@@ -119,6 +119,24 @@ class AgentOrchestrator:
            ```chart
            {"type": "bar", "data": [...]}
            ```
+        6. If the user's request is ambiguous, ask for clarification using a JSON block:
+           ```clarification
+           {
+             "question": "Clarification question here?",
+             "options": [
+               {"label": "Option A", "value": "User meant A"},
+               {"label": "Option B", "value": "User meant B"}
+             ]
+           }
+           ```
+        7. If you detect data that should be monitored (e.g., volatile metrics), suggest a subscription:
+           ```subscription
+           {
+             "title": "Daily Loading Rate Alert",
+             "frequency": "Daily",
+             "channel": "System"
+           }
+           ```
         """
 
         chat = self.client.chats.create(

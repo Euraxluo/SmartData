@@ -5,6 +5,7 @@ import { ChatWidget } from './components/ChatWidget';
 import { SkillsView } from './components/SkillsView';
 import { ComplianceView } from './components/ComplianceView';
 import { DataCatalogView } from './components/DataCatalogView';
+import { FeedbackHistoryView } from './components/FeedbackHistoryView';
 import { SubscriptionCard } from './components/SubscriptionCard';
 import { EmbedModal } from './components/EmbedModal';
 import { backendService } from './services/backendService';
@@ -155,7 +156,7 @@ const AlertsView = ({ onAskDetails, onFeedback, subscriptions, onRemoveSubscript
   </div>
 );
 
-const ProfileView = ({ onOpenEmbed }: { onOpenEmbed: () => void }) => (
+const ProfileView = ({ onOpenEmbed, onNavigate }: { onOpenEmbed: () => void, onNavigate: (view: string) => void }) => (
   <div className="animate-fade-in">
     <h2 className="text-2xl font-bold text-slate-800 mb-6">用户资料</h2>
     
@@ -186,12 +187,12 @@ const ProfileView = ({ onOpenEmbed }: { onOpenEmbed: () => void }) => (
       </button>
 
       {[
-        { icon: Settings, label: '账号设置' },
-        { icon: History, label: '查询历史' },
-        { icon: Bell, label: '通知偏好' },
-        { icon: LogOut, label: '退出登录', color: 'text-red-500' }
+        { icon: Settings, label: '账号设置', action: () => {} },
+        { icon: History, label: '查询历史 (反馈)', action: () => onNavigate('history') },
+        { icon: Bell, label: '通知偏好', action: () => {} },
+        { icon: LogOut, label: '退出登录', color: 'text-red-500', action: () => {} }
       ].map((item, i) => (
-        <button key={i} className="w-full flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm active:bg-slate-50 transition-colors">
+        <button key={i} onClick={item.action} className="w-full flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-sm active:bg-slate-50 transition-colors">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-lg bg-slate-50 ${item.color || 'text-slate-600'}`}>
               <item.icon size={20} />
@@ -336,7 +337,9 @@ function App() {
           />
         );
       case 'profile': 
-        return <ProfileView onOpenEmbed={() => setIsEmbedModalOpen(true)} />;
+        return <ProfileView onOpenEmbed={() => setIsEmbedModalOpen(true)} onNavigate={handleNavigate} />;
+      case 'history':
+        return <FeedbackHistoryView />;
       case 'skills':
         return <SkillsView />;
       case 'compliance':
@@ -393,6 +396,7 @@ function App() {
              {activeTab === 'skills' && '技能管理'}
              {activeTab === 'compliance' && '合规检查'}
              {activeTab === 'profile' && '个人中心'}
+             {activeTab === 'history' && '反馈历史'}
           </h2>
         </div>
         <div className="flex items-center gap-3">

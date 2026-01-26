@@ -84,3 +84,12 @@ export interface TableInfo {
   row_count?: number;
   column_count?: number;
 }
+
+export interface FeedbackRecord {
+  id: string;
+  message_id: string;
+  feedback_type: 'like' | 'dislike' | null;
+  comment?: string;
+  created_at: string;
+  updated_at: string;
+}

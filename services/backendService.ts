@@ -1,4 +1,4 @@
-import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo } from '../types';
+import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo, FeedbackRecord } from '../types';
 
 export interface Skill {
   id: string;
@@ -130,6 +130,20 @@ export class BackendService {
       });
     } catch (error) {
       console.error("Error sending feedback:", error);
+    }
+  }
+
+  async getFeedbackHistory(): Promise<FeedbackRecord[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/feedback/history`);
+      if (response.ok) {
+        const json = await response.json();
+        return json.data || [];
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching feedback history:", error);
+      return [];
     }
   }
 

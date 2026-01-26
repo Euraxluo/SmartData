@@ -317,6 +317,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
             </p>
           </div>
         </div>
+
         <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full" aria-label="关闭">
           <X size={24} />
         </button>
@@ -386,6 +387,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
                             className={`p-1 rounded hover:bg-slate-100 transition-colors ${msg.feedback?.type === 'like' ? 'text-green-600' : 'text-slate-400'}`}
                             title="点赞"
                             aria-label="点赞"
+                            aria-pressed={msg.feedback?.type === 'like'}
                           >
                             <ThumbsUp size={14} />
                           </button>
@@ -394,6 +396,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
                             className={`p-1 rounded hover:bg-slate-100 transition-colors ${msg.feedback?.type === 'dislike' ? 'text-red-500' : 'text-slate-400'}`}
                             title="点踩"
                             aria-label="点踩"
+                            aria-pressed={msg.feedback?.type === 'dislike'}
                           >
                             <ThumbsDown size={14} />
                           </button>

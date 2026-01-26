@@ -55,6 +55,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
       onClick={handleToggle}
       role="button"
       tabIndex={0}
+      aria-expanded={expanded}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setExpanded(!expanded); }}
     >
       <div className="p-4 pointer-events-none"> 
@@ -104,6 +105,8 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
                  onClick={(e) => handleFeedbackClick('like', e)}
                  className={`p-1.5 rounded-lg transition-colors ${feedback === 'like' ? 'bg-white/80 text-green-600 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
                  title="有用"
+                 aria-label="有用"
+                 aria-pressed={feedback === 'like'}
                >
                  <ThumbsUp size={16} />
                </button>
@@ -111,6 +114,8 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
                  onClick={(e) => handleFeedbackClick('dislike', e)}
                  className={`p-1.5 rounded-lg transition-colors ${feedback === 'dislike' ? 'bg-white/80 text-red-500 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
                  title="无用"
+                 aria-label="无用"
+                 aria-pressed={feedback === 'dislike'}
                >
                  <ThumbsDown size={16} />
                </button>

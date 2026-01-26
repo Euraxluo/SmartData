@@ -11,6 +11,8 @@ export const SkillsView = () => {
 
   const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
   const [editSteps, setEditSteps] = useState<PlanningStep[]>([]);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
 
   const [loading, setLoading] = useState(false);
 
@@ -50,16 +52,18 @@ export const SkillsView = () => {
 
   const handleEditSkill = (skill: Skill) => {
       setEditingSkill(skill);
+      setEditName(skill.name);
+      setEditDesc(skill.description);
       setEditSteps(skill.steps || []);
       setIsAdding(false);
   };
 
   const handleSaveSteps = async () => {
       if (!editingSkill) return;
-      const success = await backendService.updateSkill(editingSkill.id, editSteps);
+      const success = await backendService.updateSkill(editingSkill.id, editName, editDesc, editSteps);
       if (success) {
           // Update local state
-          setSkills(prev => prev.map(s => s.id === editingSkill.id ? { ...s, steps: editSteps } : s));
+          setSkills(prev => prev.map(s => s.id === editingSkill.id ? { ...s, name: editName, description: editDesc, steps: editSteps } : s));
           setEditingSkill(null); // Close edit mode or keep open? Close for now.
       } else {
           alert('保存失败');
@@ -107,13 +111,27 @@ export const SkillsView = () => {
       {/* Editing Mode (Full Width Overlay or Inline) */}
       {editingSkill && (
           <div className="mb-6 bg-white p-6 rounded-xl border border-blue-200 shadow-lg animate-fade-in-up">
-              <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                        <Edit size={18} className="text-blue-500"/>
-                        编辑技能: {editingSkill.name}
-                    </h3>
-                    <p className="text-slate-500 text-sm mt-1">{editingSkill.description}</p>
+              <div className="flex justify-between items-start mb-6 gap-4">
+                  <div className="flex-1 space-y-3">
+                     <div className="flex items-center gap-2 mb-2 text-blue-600 font-bold text-sm">
+                        <Edit size={18} /> 编辑技能信息
+                     </div>
+                     <div>
+                        <label className="block text-xs font-bold text-slate-400 mb-1">技能名称</label>
+                        <input
+                            value={editName}
+                            onChange={e => setEditName(e.target.value)}
+                            className="w-full font-bold text-slate-800 text-lg border-b border-blue-200 focus:outline-none focus:border-blue-500 py-1 bg-transparent"
+                        />
+                     </div>
+                     <div>
+                        <label className="block text-xs font-bold text-slate-400 mb-1">描述</label>
+                        <input
+                            value={editDesc}
+                            onChange={e => setEditDesc(e.target.value)}
+                            className="w-full text-slate-600 text-sm border-b border-slate-200 focus:outline-none focus:border-blue-500 py-1 bg-transparent"
+                        />
+                     </div>
                   </div>
                   <button onClick={() => setEditingSkill(null)} className="text-slate-400 hover:text-slate-600"><X size={24}/></button>
               </div>

@@ -61,6 +61,12 @@ async def chat_stream(request: ChatRequest):
 
     return StreamingResponse(event_generator(), media_type="application/json")
 
+@app.get("/api/feedback/history")
+def get_feedback_history():
+    store = FeedbackStore()
+    results = store.get_all_feedback()
+    return {"status": "success", "data": results}
+
 @app.post("/api/feedback")
 def submit_feedback(request: FeedbackRequest):
     # Initialize store per request to avoid SQLite threading issues

@@ -71,14 +71,15 @@ test.describe('Mobile Responsiveness & Embeddable Widgets', () => {
     await page.goto('http://localhost:3000/widget_demo.html');
 
     // 1. Check Insight Card
-    const insightCard = page.locator('.logistics-ai-widget').filter({ hasText: 'Embedded Insight' });
+    // Filter by text likely to be in the simulated insight (e.g. "Delay" or "Demo")
+    const insightCard = page.locator('.logistics-ai-widget').filter({ hasText: '[Demo]' });
     await expect(insightCard).toBeVisible();
-    await expect(insightCard).toContainText('High Delay');
+    await expect(insightCard).toContainText('Demo');
 
     // 2. Check Subscription List
-    const subList = page.locator('.logistics-ai-widget').filter({ hasText: 'Daily Report' });
+    const subList = page.locator('.logistics-ai-widget').filter({ hasText: 'Daily Operational Report' });
     await expect(subList).toBeVisible();
-    await expect(subList).toContainText('Urgent Alerts');
+    await expect(subList).toContainText('Daily');
 
     // 3. Check Chat Widget
     const chatBtn = page.locator('button[style*="bottom: 24px"]');

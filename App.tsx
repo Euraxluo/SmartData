@@ -239,7 +239,7 @@ const Sidebar = ({ isOpen, onClose, onNavigate, activeTab }: { isOpen: boolean; 
       <div className={`fixed inset-y-0 left-0 w-64 bg-white z-50 shadow-xl md:shadow-none md:border-r md:border-slate-200 transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
         <div className="p-4 border-b border-slate-100 flex justify-between items-center h-[65px]">
           <h2 className="font-bold text-lg text-slate-800">智能问数</h2>
-          <button onClick={onClose} className="p-1 hover:bg-slate-100 active:bg-slate-200 rounded-full transition-colors md:hidden"><X size={24} /></button>
+          <button onClick={onClose} className="p-1 hover:bg-slate-100 active:bg-slate-200 rounded-full transition-colors md:hidden" aria-label="关闭菜单"><X size={24} /></button>
         </div>
         <div className="p-4 space-y-2">
           {menuItems.map((item, idx) => (
@@ -388,6 +388,7 @@ function App() {
             type="button"
             onClick={() => setIsMenuOpen(true)}
             className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 active:bg-slate-200 rounded-lg md:hidden transition-colors"
+            aria-label="打开菜单"
           >
             <Menu size={24} />
           </button>
@@ -414,6 +415,7 @@ function App() {
             type="button"
             onClick={() => setActiveTab('alerts')}
             className={`p-2 rounded-full relative transition-colors ${activeTab === 'alerts' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100'}`}
+            aria-label="通知消息"
           >
             <Bell size={20} />
             {(activeTab !== 'alerts' || subscriptions.length > 0) && (
@@ -424,6 +426,7 @@ function App() {
             type="button"
             onClick={() => setActiveTab('profile')}
             className={`w-8 h-8 rounded-full flex items-center justify-center border transition-transform active:scale-95 ${activeTab === 'profile' ? 'bg-blue-100 text-blue-600 border-blue-300' : 'bg-slate-200 text-slate-500 border-slate-300'}`}
+            aria-label="个人资料"
           >
             <UserCircle size={20} />
           </button>

@@ -49,6 +49,18 @@ export interface FeedbackRecord {
   updated_at: string;
 }
 
+export interface Attribute {
+  key: string;
+  value: any;
+}
+
+export interface Entity {
+  uri: string;
+  type: 'principal' | 'resource';
+  attributes: Attribute[];
+  registered_at?: string;
+}
+
 export class BackendService {
   private baseUrl = '/api'; // Vite proxy will handle this
 
@@ -382,6 +394,57 @@ export class BackendService {
       } catch (error) {
           console.error("Error creating simple policy:", error);
           return null;
+      }
+  }
+
+  // --- Entity Management (Registry) ---
+
+  async getEntities(): Promise<Entity[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`);
+          if (response.ok) {
+              return await response.json();
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching entities:", error);
+          return [];
+      }
+  }
+
+  async createEntity(uri: string, type: string, attributes: Attribute[]): Promise<Entity | null> {
+      try {
+          const body = {
+              uri: uri,
+              type: type,
+              attributes: attributes
+          };
+
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(body)
+          });
+
+          if (response.ok) {
+              return await response.json();
+          }
+          return null;
+      } catch (error) {
+          console.error("Error creating entity:", error);
+          return null;
+      }
+  }
+
+  async deleteEntity(uri: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities/${encodeURIComponent(uri)}`, {
+              method: 'DELETE'
+          });
+          return response.ok;
+      } catch (error) {
+          console.error("Error deleting entity:", error);
+          return false;
       }
   }
 

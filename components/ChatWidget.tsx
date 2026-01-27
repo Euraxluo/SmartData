@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Message, MessageRole, PlanningStep, ChartDataPoint, SubscriptionConfig, ClarificationConfig, MessageFeedback } from '../types';
 import { backendService } from '../services/backendService';
-import { Send, X, Bot, User, BarChart2, BellRing, CheckCircle, Clock, HelpCircle, ArrowRight, ThumbsUp, ThumbsDown, MessageSquarePlus, CornerDownLeft, Sparkles, XCircle } from 'lucide-react';
+import { Send, X, Bot, User, BarChart2, BellRing, CheckCircle, Clock, HelpCircle, ArrowRight, ThumbsUp, ThumbsDown, MessageSquarePlus, CornerDownLeft, Sparkles, XCircle, Loader2 } from 'lucide-react';
 import { PlanningView } from './PlanningView';
 import { ChartComponent } from './ChartComponent';
 
@@ -577,7 +577,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
             className="p-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-0.5"
             aria-label="发送消息"
           >
-            <Send size={18} />
+            {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
           </button>
         </div>
         <p className="text-[10px] text-center text-slate-400 mt-2">

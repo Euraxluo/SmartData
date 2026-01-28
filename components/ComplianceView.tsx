@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { backendService, EunomiaCheckResponse, Policy, CheckRequest, CheckResponse } from '../services/backendService';
-import { ShieldCheck, ShieldAlert, CheckCircle, XCircle, Settings, Plus, Trash2, List, FileText, Lock, User, Play, AlertTriangle } from 'lucide-react';
+import { backendService, EunomiaCheckResponse, Policy, CheckRequest, CheckResponse, EunomiaEntity } from '../services/backendService';
+import { ShieldCheck, ShieldAlert, CheckCircle, XCircle, Settings, Plus, Trash2, List, FileText, Lock, User, Play, AlertTriangle, Database } from 'lucide-react';
 
 export const ComplianceView = () => {
-  const [activeTab, setActiveTab] = useState<'check' | 'simulator' | 'policies'>('check');
+  const [activeTab, setActiveTab] = useState<'check' | 'simulator' | 'policies' | 'entities'>('check');
 
   // Check (Audit) State
   const [results, setResults] = useState<EunomiaCheckResponse[]>([]);
@@ -23,15 +23,25 @@ export const ComplianceView = () => {
   const [policyLoading, setPolicyLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
-  // Form State
+  // Policy Form State
   const [newPolicyName, setNewPolicyName] = useState('');
   const [newPolicyRole, setNewPolicyRole] = useState('analyst');
   const [newPolicyClass, setNewPolicyClass] = useState('internal');
   const [newPolicyAction, setNewPolicyAction] = useState('read');
 
+  // Entity State
+  const [entities, setEntities] = useState<EunomiaEntity[]>([]);
+  const [entityLoading, setEntityLoading] = useState(false);
+  const [isCreatingEntity, setIsCreatingEntity] = useState(false);
+  const [newEntityUri, setNewEntityUri] = useState('');
+  const [newEntityType, setNewEntityType] = useState<'principal' | 'resource'>('principal');
+  const [newEntityAttrs, setNewEntityAttrs] = useState('');
+
   useEffect(() => {
     if (activeTab === 'policies') {
       loadPolicies();
+    } else if (activeTab === 'entities') {
+      loadEntities();
     }
   }, [activeTab]);
 
@@ -40,6 +50,13 @@ export const ComplianceView = () => {
     const data = await backendService.getPolicies();
     setPolicies(data);
     setPolicyLoading(false);
+  };
+
+  const loadEntities = async () => {
+      setEntityLoading(true);
+      const data = await backendService.getEntities();
+      setEntities(data);
+      setEntityLoading(false);
   };
 
   const runComplianceCheck = async () => {
@@ -110,6 +127,41 @@ export const ComplianceView = () => {
     }
   };
 
+  const handleCreateEntity = async (e: React.FormEvent) => {
+      e.preventDefault();
+      const attributes = parseAttrs(newEntityAttrs);
+      // Validate at least one attribute
+      if (Object.keys(attributes).length === 0) {
+          alert('At least one attribute is required.');
+          return;
+      }
+
+      const res = await backendService.createEntity({
+          uri: newEntityUri || undefined,
+          type: newEntityType,
+          attributes: attributes
+      });
+
+      if (res) {
+          setEntities([...entities, res]);
+          setIsCreatingEntity(false);
+          setNewEntityUri('');
+          setNewEntityAttrs('');
+      } else {
+          alert('Failed to create entity.');
+      }
+  };
+
+  const handleDeleteEntity = async (uri: string) => {
+      if (!confirm(`Delete entity ${uri}?`)) return;
+      const success = await backendService.deleteEntity(uri);
+      if (success) {
+          setEntities(entities.filter(e => e.uri !== uri));
+      } else {
+          alert('Failed to delete entity.');
+      }
+  };
+
   return (
     <div className="animate-fade-in pb-20">
       <div className="flex items-center justify-between mb-6">
@@ -138,6 +190,12 @@ export const ComplianceView = () => {
             >
                 <Settings size={16} /> 策略管理
             </button>
+            <button
+                onClick={() => setActiveTab('entities')}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-2 ${activeTab === 'entities' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'}`}
+            >
+                <Database size={16} /> 实体管理
+            </button>
         </div>
       </div>
 
@@ -149,6 +207,7 @@ export const ComplianceView = () => {
                   {activeTab === 'check' && "当前已加载默认安全与合规策略集。点击下方按钮运行检查。"}
                   {activeTab === 'simulator' && "自定义主体、资源与操作，测试策略执行结果。"}
                   {activeTab === 'policies' && "管理员可以在此配置访问控制策略 (RBAC/ABAC)。"}
+                  {activeTab === 'entities' && "管理主体 (Principals) 和资源 (Resources) 的注册信息。"}
               </p>
           </div>
       </div>
@@ -423,6 +482,119 @@ export const ComplianceView = () => {
                                     onClick={() => handleDeletePolicy(policy.name)}
                                     className="text-slate-300 hover:text-red-500 p-2 transition-colors"
                                     title="删除策略"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+      )}
+
+      {activeTab === 'entities' && (
+        /* --- Entity Management View --- */
+        <div className="space-y-6">
+            <div className="flex justify-between items-center">
+                <h3 className="font-bold text-slate-700">注册实体列表</h3>
+                <button
+                    onClick={() => setIsCreatingEntity(true)}
+                    className="bg-white border border-indigo-200 text-indigo-600 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-indigo-50 transition-colors"
+                >
+                    <Plus size={16} /> 注册新实体
+                </button>
+            </div>
+
+            {/* Create Entity Form */}
+            {isCreatingEntity && (
+                <div className="bg-white p-4 rounded-xl border border-indigo-200 shadow-sm animate-fade-in-up">
+                    <h4 className="font-bold text-slate-800 mb-4 text-sm">注册新实体 (Register Entity)</h4>
+                    <form onSubmit={handleCreateEntity} className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">URI (可选，留空自动生成)</label>
+                                <input
+                                    type="text"
+                                    value={newEntityUri}
+                                    onChange={(e) => setNewEntityUri(e.target.value)}
+                                    className="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                    placeholder="e.g., user:john"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">类型 (Type)</label>
+                                <select
+                                    value={newEntityType}
+                                    onChange={(e) => setNewEntityType(e.target.value as 'principal' | 'resource')}
+                                    className="w-full border border-slate-300 rounded-lg p-2 text-sm"
+                                >
+                                    <option value="principal">Principal (主体)</option>
+                                    <option value="resource">Resource (资源)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">属性 (Attributes) - 每行一个 key=value</label>
+                            <textarea
+                                value={newEntityAttrs}
+                                onChange={(e) => setNewEntityAttrs(e.target.value)}
+                                className="w-full border border-slate-300 rounded-lg p-2 text-sm h-24 font-mono focus:ring-2 focus:ring-indigo-500 outline-none"
+                                placeholder="role=admin&#10;department=it"
+                                required
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsCreatingEntity(false)}
+                                className="px-3 py-1.5 text-slate-600 text-sm hover:bg-slate-100 rounded-lg"
+                            >
+                                取消
+                            </button>
+                            <button
+                                type="submit"
+                                className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700"
+                            >
+                                注册
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* Entity List */}
+            {entityLoading ? (
+                 <div className="space-y-3">
+                    {[1,2,3].map(i => <div key={i} className="h-16 bg-slate-100 rounded-xl animate-pulse"></div>)}
+                </div>
+            ) : (
+                <div className="space-y-3">
+                    {entities.length === 0 ? (
+                        <div className="text-center py-10 text-slate-400 text-sm">暂无注册实体。</div>
+                    ) : (
+                        entities.map((entity) => (
+                            <div key={entity.uri} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex justify-between items-start">
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        {entity.type === 'principal' ? <User size={16} className="text-blue-500"/> : <Database size={16} className="text-orange-500"/>}
+                                        <h4 className="font-bold text-slate-800">{entity.uri}</h4>
+                                        <span className={`text-[10px] px-1.5 py-0.5 rounded uppercase ${entity.type === 'principal' ? 'bg-blue-50 text-blue-600' : 'bg-orange-50 text-orange-600'}`}>
+                                            {entity.type}
+                                        </span>
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                        {entity.attributes.map((attr) => (
+                                            <span key={attr.key} className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">
+                                                <span className="font-semibold">{attr.key}</span>: {String(attr.value)}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => handleDeleteEntity(entity.uri)}
+                                    className="text-slate-300 hover:text-red-500 p-2 transition-colors"
+                                    title="删除实体"
                                 >
                                     <Trash2 size={16} />
                                 </button>

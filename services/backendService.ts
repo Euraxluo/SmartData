@@ -1,4 +1,4 @@
-import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo } from '../types';
+import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo, EunomiaEntity } from '../types';
 
 export interface Skill {
   id: string;
@@ -455,6 +455,50 @@ export class BackendService {
       } catch (error) {
           console.error("Error fetching sample:", error);
           return [];
+      }
+  }
+
+  // --- Entity Registry ---
+
+  async getEntities(): Promise<EunomiaEntity[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`);
+          if (response.ok) {
+              return await response.json();
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching entities:", error);
+          return [];
+      }
+  }
+
+  async createEntity(entity: EunomiaEntity): Promise<EunomiaEntity | null> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(entity)
+          });
+          if (response.ok) {
+              return await response.json();
+          }
+          return null;
+      } catch (error) {
+          console.error("Error creating entity:", error);
+          return null;
+      }
+  }
+
+  async deleteEntity(uri: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities/${encodeURIComponent(uri)}`, {
+              method: 'DELETE'
+          });
+          return response.ok;
+      } catch (error) {
+          console.error("Error deleting entity:", error);
+          return false;
       }
   }
 }

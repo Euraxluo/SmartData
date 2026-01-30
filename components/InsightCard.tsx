@@ -34,7 +34,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
   };
 
   const handleAskDetailsClick = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent card toggle
+    e.stopPropagation(); // Prevent potential bubbling if architecture changes
     if (onAskDetails) {
       onAskDetails(insight);
     }
@@ -50,15 +50,16 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
   };
 
   return (
-    <div 
-      className={`mb-4 rounded-xl border ${style.border} ${style.bg} shadow-sm overflow-hidden transition-all duration-200 cursor-pointer active:scale-[0.99]`}
-      onClick={handleToggle}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setExpanded(!expanded); }}
-    >
-      <div className="p-4 pointer-events-none"> 
-        <div className="flex items-start justify-between pointer-events-auto"> 
+    <div className={`mb-4 rounded-xl border ${style.border} ${style.bg} shadow-sm overflow-hidden transition-all duration-200`}>
+      <div
+        className="p-4 cursor-pointer active:scale-[0.99] transition-transform outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset"
+        onClick={handleToggle}
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(!expanded); } }}
+      >
+        <div className="flex items-start justify-between pointer-events-none">
           <div className="flex gap-3">
             <div className={`mt-0.5 p-1.5 rounded-full bg-white/60 ${style.iconColor}`}>
               <Icon size={18} />
@@ -72,6 +73,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
             type="button"
             className={`text-slate-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
             tabIndex={-1} 
+            aria-hidden="true"
           >
              <ChevronDown size={20} />
           </button>
@@ -94,16 +96,19 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
               {insight.content}
             </ReactMarkdown>
           </div>
-          {!expanded && <div className={`absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-${style.bg.replace('bg-', '')} to-transparent`} />}
+          {!expanded && <div className={`absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-${style.bg.replace('bg-', '')} to-transparent pointer-events-none`} />}
         </div>
-        
-        {expanded && (
-          <div className="mt-3 pt-3 border-t border-slate-200/50 flex justify-between items-center pointer-events-auto">
+      </div>
+
+      {expanded && (
+        <div className="px-4 pb-4 animate-fade-in">
+           <div className="pt-3 border-t border-slate-200/50 flex justify-between items-center">
              <div className="flex gap-2">
                <button
                  onClick={(e) => handleFeedbackClick('like', e)}
                  className={`p-1.5 rounded-lg transition-colors ${feedback === 'like' ? 'bg-white/80 text-green-600 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
                  title="有用"
+                 aria-label="有用"
                >
                  <ThumbsUp size={16} />
                </button>
@@ -111,6 +116,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
                  onClick={(e) => handleFeedbackClick('dislike', e)}
                  className={`p-1.5 rounded-lg transition-colors ${feedback === 'dislike' ? 'bg-white/80 text-red-500 shadow-sm' : 'text-slate-400 hover:bg-white/50'}`}
                  title="无用"
+                 aria-label="无用"
                >
                  <ThumbsDown size={16} />
                </button>
@@ -125,8 +131,8 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, onAskDetails,
                询问详情
              </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

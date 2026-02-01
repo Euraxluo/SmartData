@@ -84,3 +84,19 @@ export interface TableInfo {
   row_count?: number;
   column_count?: number;
 }
+
+export type EunomiaEntityType = 'principal' | 'resource';
+
+export interface EunomiaAttribute {
+  key: string;
+  value: any;
+  updated_at?: string;
+  registered_at?: string;
+}
+
+export interface EunomiaEntity {
+  uri: string;
+  type: EunomiaEntityType;
+  attributes: EunomiaAttribute[];
+  registered_at: string;
+}

@@ -1,4 +1,4 @@
-import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo } from '../types';
+import { Message, PlanningStep, SubscriptionConfig, Insight, TableInfo, EunomiaEntity, EunomiaEntityType } from '../types';
 
 export interface Skill {
   id: string;
@@ -331,6 +331,58 @@ export class BackendService {
       console.error("Error running single compliance check:", error);
       return null;
     }
+  }
+
+  // --- Eunomia Entity Registry ---
+
+  async getEntities(): Promise<EunomiaEntity[]> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`);
+          if (response.ok) {
+              return await response.json();
+          }
+          return [];
+      } catch (error) {
+          console.error("Error fetching entities:", error);
+          return [];
+      }
+  }
+
+  async createEntity(uri: string, type: EunomiaEntityType, attributes: Record<string, any>): Promise<EunomiaEntity | null> {
+      try {
+          const body = {
+            uri: uri || undefined,
+            type,
+            attributes
+          };
+
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify(body)
+          });
+
+          if (response.ok) {
+              return await response.json();
+          }
+          console.error("Create entity failed:", response.statusText);
+          return null;
+      } catch (error) {
+          console.error("Error creating entity:", error);
+          return null;
+      }
+  }
+
+  async deleteEntity(uri: string): Promise<boolean> {
+      try {
+          const response = await fetch(`${this.baseUrl}/eunomia/admin/fetchers/registry/entities/${encodeURIComponent(uri)}`, {
+              method: 'DELETE'
+          });
+          return response.ok;
+      } catch (error) {
+          console.error("Error deleting entity:", error);
+          return false;
+      }
   }
 
   // --- Policy Management ---

@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Message, MessageRole, PlanningStep, ChartDataPoint, SubscriptionConfig, ClarificationConfig, MessageFeedback } from '../types';
 import { backendService } from '../services/backendService';
-import { Send, X, Bot, User, BarChart2, BellRing, CheckCircle, Clock, HelpCircle, ArrowRight, ThumbsUp, ThumbsDown, MessageSquarePlus, CornerDownLeft, Sparkles, XCircle } from 'lucide-react';
+import { Send, X, Bot, User, BarChart2, BellRing, CheckCircle, Clock, HelpCircle, ArrowRight, ThumbsUp, ThumbsDown, MessageSquarePlus, CornerDownLeft, Sparkles, XCircle, Loader2 } from 'lucide-react';
 import { PlanningView } from './PlanningView';
 import { ChartComponent } from './ChartComponent';
 
@@ -386,6 +386,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
                             className={`p-1 rounded hover:bg-slate-100 transition-colors ${msg.feedback?.type === 'like' ? 'text-green-600' : 'text-slate-400'}`}
                             title="点赞"
                             aria-label="点赞"
+                            aria-pressed={msg.feedback?.type === 'like'}
                           >
                             <ThumbsUp size={14} />
                           </button>
@@ -394,6 +395,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
                             className={`p-1 rounded hover:bg-slate-100 transition-colors ${msg.feedback?.type === 'dislike' ? 'text-red-500' : 'text-slate-400'}`}
                             title="点踩"
                             aria-label="点踩"
+                            aria-pressed={msg.feedback?.type === 'dislike'}
                           >
                             <ThumbsDown size={14} />
                           </button>
@@ -575,9 +577,9 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ onClose, startMessage, i
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading}
             className="p-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mb-0.5"
-            aria-label="发送消息"
+            aria-label={isLoading ? "正在发送" : "发送消息"}
           >
-            <Send size={18} />
+            {isLoading ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
           </button>
         </div>
         <p className="text-[10px] text-center text-slate-400 mt-2">

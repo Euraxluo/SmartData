@@ -139,7 +139,7 @@ class AgentOrchestrator:
            ```
         """
 
-        chat = self.client.chats.create(
+        chat = self.client.aio.chats.create(
             model=self.model,
             history=gemini_history,
             config=types.GenerateContentConfig(
@@ -160,6 +160,7 @@ class AgentOrchestrator:
         current_response = response
 
         while current_response.function_calls:
+            function_responses = []
             for call in current_response.function_calls:
                 # Notify UI we are executing a tool
                 yield json.dumps({"type": "status", "content": f"Executing {call.name}..."})
@@ -167,13 +168,16 @@ class AgentOrchestrator:
                 # Execute tool
                 result = await self._execute_tool(call.name, call.args)
 
-                # Send result back to model
-                current_response = await chat.send_message(
+                # Collect response
+                function_responses.append(
                     types.Part.from_function_response(
                         name=call.name,
                         response={"result": result}
                     )
                 )
+
+            # Send all results back to model
+            current_response = await chat.send_message(function_responses)
 
         # Final Text Response
         if current_response.text:
@@ -181,11 +185,11 @@ class AgentOrchestrator:
 
     async def _execute_tool(self, name: str, args: dict):
         if name == "list_tables":
-            return list_tables()
+            return list_tables.fn()
         elif name == "get_table_schema":
-            return get_table_schema(args.get("table_name"), args.get("principal", "user:analyst"))
+            return get_table_schema.fn(args.get("table_name"), args.get("principal", "user:analyst"))
         elif name == "query_data":
-            return query_data(args.get("sql"), args.get("principal", "user:analyst"))
+            return query_data.fn(args.get("sql"), args.get("principal", "user:analyst"))
         elif name == "enrich_metadata":
-            return enrich_metadata(args.get("table_name"))
+            return enrich_metadata.fn(args.get("table_name"))
         return "Unknown tool"

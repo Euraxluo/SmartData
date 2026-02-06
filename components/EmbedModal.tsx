@@ -47,7 +47,7 @@ export const EmbedModal: React.FC<EmbedModalProps> = ({ isOpen, onClose }) => {
             <Code size={20} className="text-blue-600" />
             集成与嵌入
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100" aria-label="关闭">
             <X size={24} />
           </button>
         </div>
